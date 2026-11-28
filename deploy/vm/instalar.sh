@@ -71,6 +71,16 @@ echo "==> Construindo e subindo (a primeira vez leva alguns minutos)"
 docker compose up -d --build --remove-orphans
 docker image prune -f >/dev/null
 
+if [ -d /etc/cron.d ]; then
+  echo "==> Backup diário às 03:17 em /var/backups/loudfeliz (14 dias)"
+  cat > /etc/cron.d/loudfeliz-backup <<EOF
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+17 3 * * * root bash $(pwd)/backup.sh >> /var/log/loudfeliz-backup.log 2>&1
+EOF
+  chmod 644 /etc/cron.d/loudfeliz-backup
+fi
+
 echo "==> Esperando a API"
 pronta=""
 for _ in $(seq 1 120); do
@@ -121,5 +131,6 @@ Pronto!
 
 Senhas guardadas em $(pwd)/.env
 Logs:      sudo docker compose -f $(pwd)/docker-compose.yml logs -f
+Backup:    diário às 03:17 em /var/backups/loudfeliz (agora: sudo bash $(pwd)/backup.sh)
 Atualizar: rode este script de novo depois de trocar os arquivos (ou git pull)
 EOF

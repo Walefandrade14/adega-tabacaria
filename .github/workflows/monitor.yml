@@ -1,0 +1,49 @@
+name: Monitor
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: Site no ar
+    if: vars.MONITOR_DESLIGADO != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SITE: ${{ vars.SITE_URL || 'https://loudfeliz.chilecentral.cloudapp.azure.com' }}
+    steps:
+      - name: Conferir site, API, banco e certificado
+        run: |
+          set -u
+          falhas=0
+          falhar() { echo "::error title=Monitor::$1"; falhas=$((falhas + 1)); }
+          pegar() { curl -fsS --max-time 20 --retry 3 --retry-delay 15 --retry-all-errors "$1"; }
+
+          pegar "$SITE/" | grep -q "<app-root" || falhar "O site não abriu em $SITE"
+          saude="$(pegar "$SITE/actuator/health" || true)"
+          echo "$saude" | grep -q '"status":"UP"' || falhar "API ou banco fora do ar: ${saude:-sem resposta}"
+          pegar "$SITE/api/produtos" | python3 -c "import json, sys; assert len(json.load(sys.stdin)) > 0" || falhar "O catálogo veio vazio ou com erro"
+          pegar "$SITE/api/loja/status" > /dev/null || falhar "O status da loja não respondeu"
+
+          host="${SITE#https://}"
+          host="${host%%/*}"
+          if [ "${SITE#https://}" != "$SITE" ]; then
+            fim="$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
+            if [ -z "$fim" ]; then
+              falhar "Não consegui ler o certificado HTTPS de $host"
+            elif ! echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -checkend $((14 * 86400)) > /dev/null; then
+              falhar "O certificado HTTPS vence em menos de 14 dias ($fim)"
+            else
+              echo "Certificado válido até $fim"
+            fi
+          fi
+
+          if [ "$falhas" -gt 0 ]; then
+            exit 1
+          fi
+          echo "Tudo no ar: $SITE"

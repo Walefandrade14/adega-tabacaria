@@ -7,9 +7,9 @@ Sistema web de comércio para autônomo: vitrine/catálogo, pedidos online com d
 | `backend/` | API REST em Spring Boot 4.1 (Java 17+), MySQL 8, Flyway, Spring Security com JWT, Swagger |
 | `frontend/` | Site em Angular 19 (tema escuro vermelho/dourado) |
 | `adega_tabacaria_schema.sql` | Modelo do banco (vira a migration `V1` da API) |
-| `render.yaml` | Blueprint de deploy no Render (API + site) |
-| `deploy/vm/` | Deploy numa VM própria (Azure etc.): Docker Compose com MySQL, API e Caddy com HTTPS |
-| `.github/workflows/ci.yml` | CI: testes da API contra MySQL, imagem Docker com smoke test, build do Angular e teste de ponta a ponta (Playwright) do cadastro, da conta, da compra (carrinho → pedido → Pix) e do painel, no modo simulado e na stack da VM |
+| `deploy/vm/` | Deploy numa VM própria (Azure etc.): Docker Compose com MySQL, API e Caddy com HTTPS, backup diário e restauração |
+| `.github/workflows/ci.yml` | CI: testes da API contra MySQL, imagem Docker com smoke test, build do Angular e teste de ponta a ponta (Playwright) do cadastro, da conta, da compra (carrinho → pedido → Pix) e do painel, no modo simulado e na stack da VM (com backup e restauração) |
+| `.github/workflows/monitor.yml` | Confere a cada 6 horas se o site, a API, o banco e o certificado HTTPS estão ok |
 
 **No ar:** [loudfeliz.chilecentral.cloudapp.azure.com](https://loudfeliz.chilecentral.cloudapp.azure.com)
 
@@ -127,24 +127,6 @@ Toda resposta de erro da API sai em ProblemDetail (RFC 7807): `title`, `status`,
 
 No site, `core/erro-api.ts` transforma essas respostas em mensagem para o usuário; o interceptor encerra a sessão inválida (e manda para o login se a tela for restrita); o `ErroGlobal` mostra um aviso com "Recarregar" para qualquer erro não tratado, inclusive site desatualizado depois de um deploy; e rotas inexistentes caem na página 404.
 
-## Deploy no Render (grátis)
-
-> Com a sessão em cookie, o site e a API precisam estar no mesmo site, como na VM (o Caddy serve os dois no mesmo domínio). No Render cada serviço ganha um domínio `onrender.com` diferente, então o login do site não funciona lá sem um proxy na frente. O deploy em uso é o da VM.
-
-Banco MySQL no [Aiven](https://aiven.io/free-mysql-database) e API + site no [Render](https://render.com), pelo `render.yaml`.
-
-1. **Aiven:** crie a conta, *Create service* → MySQL → plano **Free** → crie. Na página do serviço, copie a **Service URI** (`mysql://avnadmin:...@...:porta/defaultdb?ssl-mode=REQUIRED`).
-2. **Render:** entre com o GitHub, *New* → *Blueprint* → escolha este repositório. Ele lê o `render.yaml` e pede:
-   - `DATABASE_URL`: cole a Service URI do Aiven
-   - `ADMIN_PASSWORD`: senha do usuário `dono` em produção
-3. *Apply*. Em ~10 min ficam no ar:
-   - API: `https://loud-feliz-api.onrender.com` (Swagger na raiz)
-   - Site: `https://loud-feliz-web.onrender.com`
-
-Se o Render der outro endereço para a API (nome já usado), troque a variável `API_URL` do serviço `loud-feliz-web` e faça *Manual Deploy*.
-
-No plano grátis a API dorme após 15 min sem acesso e leva ~1 min para acordar; o site mostra um aviso enquanto isso. Cada push na `main` faz novo deploy.
-
 ## Deploy na sua VM (Azure ou qualquer Ubuntu)
 
 `deploy/vm` sobe tudo com Docker Compose numa máquina só: MySQL, API e o site no [Caddy](https://caddyserver.com), que também faz o proxy de `/api` (mesmo endereço, sem CORS) e tira o certificado HTTPS sozinho quando a VM tem um nome DNS.
@@ -165,10 +147,28 @@ O script instala o Docker, cria swap se a VM tiver pouca memória, gera as senha
 
 - Atualizar: `git pull && sudo bash deploy/vm/instalar.sh`
 - Logs: `sudo docker compose -f deploy/vm/docker-compose.yml logs -f api`
-- Backup do banco: `sudo docker compose -f deploy/vm/docker-compose.yml exec db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" adega_tabacaria' > backup.sql`
 
 Na VM o Swagger fica desligado. Para ligar, coloque `SWAGGER=true` no `deploy/vm/.env` e rode o `instalar.sh` de novo.
 
 Na VM o Pix só é confirmado pela loja (`PAGAMENTO_SIMULADO=false` no `deploy/vm/.env`). Para a demo com o botão "Já paguei", troque para `true` e rode o `instalar.sh` de novo.
+
+### Backup e restauração
+
+O `instalar.sh` agenda um backup diário às 03:17 (`/etc/cron.d/loudfeliz-backup`). O `deploy/vm/backup.sh` grava em `/var/backups/loudfeliz` o dump do banco (`banco-AAAA-MM-DD_HHMMSS.sql.gz`, conferido antes de ser guardado) e as fotos dos produtos (`fotos-….tar.gz`), e apaga o que tiver mais de 14 dias. O log fica em `/var/log/loudfeliz-backup.log`.
+
+- Backup agora: `sudo bash deploy/vm/backup.sh`
+- Restaurar o mais recente: `sudo bash deploy/vm/restaurar.sh` (pede para digitar `sim`)
+- Restaurar um específico: `sudo bash deploy/vm/restaurar.sh /var/backups/loudfeliz/banco-….sql.gz /var/backups/loudfeliz/fotos-….tar.gz`
+- Guardar fora da VM: `scp azureuser@<IP>:/var/backups/loudfeliz/* .` (o disco da VM é o único lugar onde o backup fica)
+
+O CI faz backup e restauração na stack da VM a cada push e confere que os produtos e as fotos voltam.
+
+### Monitoramento
+
+O workflow `Monitor` (`.github/workflows/monitor.yml`) roda a cada 6 horas e também pelo botão *Run workflow* na aba Actions. Ele confere se o site abre, se a API e o banco respondem (`/actuator/health`), se o catálogo vem com produtos e se o certificado HTTPS vale por mais de 14 dias. Quando algo falha o GitHub manda e-mail para quem configurou o workflow.
+
+- Outro endereço: crie a variável de repositório `SITE_URL` (Settings → Secrets and variables → Actions → Variables).
+- VM desligada de propósito: crie a variável `MONITOR_DESLIGADO=true` para pausar os avisos.
+- O GitHub pausa workflows agendados depois de 60 dias sem commits no repositório; é só reativar na aba Actions.
 
 O usuário e a senha do `dono` seguem o `ADMIN_USER` e o `ADMIN_PASSWORD` do `.env`: para trocar, edite lá e rode o `instalar.sh` de novo. O CI sobe essa mesma stack com o `instalar.sh` e roda o teste de ponta a ponta contra ela.

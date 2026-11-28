@@ -55,7 +55,6 @@ jobs:
           curl -fs http://localhost:8080/api/admin/pedidos -H "Authorization: Bearer $TOKEN"
           curl -fs http://localhost:8080/v3/api-docs > /dev/null
           curl -fs -o /dev/null http://localhost:8080/swagger-ui/index.html
-          curl -fs -H "Origin: https://loud-feliz-web.onrender.com" -I http://localhost:8080/api/produtos | grep -i "access-control-allow-origin" || true
           echo "::notice title=memoria da API::$(docker stats --no-stream --format "{{.MemUsage}}" api)"
       - name: Logs do container
         if: failure()
@@ -78,7 +77,6 @@ jobs:
       - name: Build de produção
         run: |
           set -o pipefail
-          API_URL=https://loud-feliz-api.onrender.com/api node scripts/definir-api.mjs
           npm run build 2>&1 | tee build.log
       - name: Erros do build
         if: failure()
@@ -163,6 +161,21 @@ jobs:
           pip install -q playwright==1.56.0
           python -m playwright install --with-deps chromium > /dev/null
           E2E_BASE=http://localhost E2E_SENHA_DONO="$(sudo grep '^ADMIN_PASSWORD=' deploy/vm/.env | cut -d= -f2)" python frontend/e2e/fluxo.py
+      - name: Backup e restauração
+        run: |
+          test -f /etc/cron.d/loudfeliz-backup
+          sudo bash deploy/vm/backup.sh
+          banco="$(sudo ls -1t /var/backups/loudfeliz/ | grep '^banco-' | head -n 1)"
+          fotos="$(sudo ls -1t /var/backups/loudfeliz/ | grep '^fotos-' | head -n 1)"
+          sudo zcat "/var/backups/loudfeliz/$banco" | grep -q 'CREATE TABLE `produto`'
+          sudo tar -tzf "/var/backups/loudfeliz/$fotos" | grep -Eq 'uploads/produto-[0-9]+-[a-f0-9]{32}[.]png$'
+          contar() { curl -fsS http://localhost/api/produtos | python3 -c "import json, sys; print(len(json.load(sys.stdin)))"; }
+          antes="$(contar)"
+          sudo CONFIRMAR=sim bash deploy/vm/restaurar.sh "/var/backups/loudfeliz/$banco" "/var/backups/loudfeliz/$fotos"
+          test "$(contar)" = "$antes"
+          foto="$(curl -fsS http://localhost/api/produtos | python3 -c "import json, sys; print(next(p['imagemUrl'] for p in json.load(sys.stdin) if (p.get('imagemUrl') or '').startswith('/api/imagens/')))")"
+          curl -fsS -o /dev/null -w '%{content_type}' "http://localhost$foto" | grep -q 'image/png'
+          echo "::notice title=Backup::$banco e $fotos restaurados"
       - name: Logs dos containers
         if: failure()
         run: |
