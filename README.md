@@ -54,7 +54,7 @@ Telas do site:
 | `/pedidos` | Cliente | Meus pedidos com o status de cada um |
 | `/pedidos/:id` | Cliente | Andamento, pagamento (cartão, Pix com código copia e cola, dinheiro) e cancelamento |
 | `/admin/entrar` | Funcionário | Login da equipe (link "Área do funcionário" no rodapé) |
-| `/admin` | Equipe | Abas conforme o cargo. **Dono**: tudo abaixo, mais Resumo de vendas, Combos, Equipe (cadastrar funcionário, trocar senha, desativar) e Loja (horário, bairros e taxas, pedido mínimo, limite de oferta, expiração do pedido e alerta de estoque). **Estoque**: produtos (com fornecedor), ajuste de estoque, categorias e Fornecedores. **Caixa**: pedidos e Balcão (PDV com CPF opcional, conferência de documento no +18 e forma de pagamento). **Entregador**: só as entregas que a loja passou para ele. Nos pedidos de entrega a loja escolhe o entregador; todo funcionário (menos o Dono, que troca pela aba Equipe) troca a própria senha em "Minha senha" |
+| `/admin` | Equipe | Abas conforme o cargo. **Dono**: tudo abaixo, mais Resumo de vendas, Combos, Equipe (cadastrar funcionário, trocar senha, desativar) e Loja (horário, bairros e taxas, pedido mínimo, limite de oferta, expiração do pedido e alerta de estoque). **Estoque**: produtos (com fornecedor e foto), ajuste de estoque, categorias e Fornecedores. **Caixa**: pedidos e Balcão (PDV com CPF opcional, conferência de documento no +18 e forma de pagamento). **Entregador**: só as entregas que a loja passou para ele. Nos pedidos de entrega a loja escolhe o entregador; todo funcionário (menos o Dono, que troca pela aba Equipe) troca a própria senha em "Minha senha" |
 
 Fluxo de compra: o botão **Adicionar** do card põe o produto no carrinho (guardado no navegador). No carrinho o cliente escolhe entrega ou retirada, a API simula o pedido a cada mudança e o botão só libera quando nenhuma regra bloqueia. Depois de criar o pedido ele paga na tela do pedido; no Pix, "Já paguei" simula a confirmação do banco. No painel, a aba **Pedidos** leva o pedido de Pago → Em separação → Saiu para entrega (ou direto para Concluído na retirada) → Concluído.
 
@@ -73,13 +73,13 @@ cd backend
 
 ## Endpoints principais
 
-Público: `GET /api/produtos`, `GET /api/produtos/{id}`, `GET /api/categorias`, `GET /api/combos`, `GET /api/loja/status`, `GET /api/entrega/regioes`, `GET /api/entrega/taxa?bairro=`.
+Público: `GET /api/produtos`, `GET /api/produtos/{id}`, `GET /api/imagens/{arquivo}` (fotos enviadas pelo painel), `GET /api/categorias`, `GET /api/combos`, `GET /api/loja/status`, `GET /api/entrega/regioes`, `GET /api/entrega/taxa?bairro=`.
 
 Autenticação: `POST /api/auth/cadastro`, `POST /api/auth/login`, `POST /api/auth/funcionarios/login` — gravam a sessão num cookie `HttpOnly` (o que o site usa) e devolvem o mesmo JWT no corpo, para usar em `Authorization: Bearer <token>` no Postman, Thunder Client ou Swagger. `GET /api/sessao` confere a sessão atual e `POST /api/auth/sair` apaga o cookie.
 
 Cliente: `PUT /api/clientes/me` (nome e telefone), `PUT /api/clientes/me/senha`, endereços em `/api/clientes/me/enderecos` (GET, POST, PUT `/{id}`, DELETE `/{id}`), `POST /api/carrinho/simular`, `POST /api/pedidos`, `POST /api/pedidos/{id}/pagamentos`, `POST /api/pagamentos/{id}/confirmar-pix`, `POST /api/pedidos/{id}/cancelar`.
 
-Funcionários (`/api/admin/**`): produtos, estoque, categorias, fornecedores, combos, horários, taxas de entrega, configurações, equipe, pedidos (`GET /api/admin/pedidos?status=PAGO&status=EM_SEPARACAO&pagina=0&tamanho=20`, status, cancelamento e `POST /api/admin/pagamentos/{id}/confirmar-pix`) PDV (`/api/admin/pdv/verificar`, `/api/admin/pdv/vendas`), entregadores (`GET /api/admin/entregadores`, `PATCH /api/admin/pedidos/{id}/entregador`) e a própria senha (`PUT /api/admin/me/senha`). Só o Dono: `GET /api/admin/relatorios/resumo?de=2026-11-01&ate=2026-11-07` (faturamento, ticket médio, canais, faturamento por dia, mais vendidos e estoque baixo).
+Funcionários (`/api/admin/**`): produtos, foto do produto (`POST /api/admin/produtos/{id}/imagem`, multipart com o campo `arquivo`: JPG, PNG ou WebP até 2 MB, conferidos pelo conteúdo e não pela extensão), estoque, categorias, fornecedores, combos, horários, taxas de entrega, configurações, equipe, pedidos (`GET /api/admin/pedidos?status=PAGO&status=EM_SEPARACAO&pagina=0&tamanho=20`, status, cancelamento e `POST /api/admin/pagamentos/{id}/confirmar-pix`) PDV (`/api/admin/pdv/verificar`, `/api/admin/pdv/vendas`), entregadores (`GET /api/admin/entregadores`, `PATCH /api/admin/pedidos/{id}/entregador`) e a própria senha (`PUT /api/admin/me/senha`). Só o Dono: `GET /api/admin/relatorios/resumo?de=2026-11-01&ate=2026-11-07` (faturamento, ticket médio, canais, faturamento por dia, mais vendidos e estoque baixo).
 
 ## Regras de negócio na API
 

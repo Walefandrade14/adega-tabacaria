@@ -94,6 +94,77 @@ header h2 {
   color: var(--muted);
 }
 
+.foto {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid rgba(201, 161, 94, 0.2);
+  border-radius: 6px;
+  background: var(--bg-2);
+}
+
+.foto img {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--surface);
+}
+
+.foto-acoes {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.foto-acoes .rotulo {
+  font-family: var(--font-caps);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.botoes-foto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.escolher {
+  position: relative;
+  cursor: pointer;
+}
+
+.escolher input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.escolher:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.foto-acoes small {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foto-acoes .erro-foto {
+  color: #ff6b6f;
+  white-space: normal;
+}
+
 .limite {
   max-width: 200px;
   margin-left: 28px;

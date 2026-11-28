@@ -8,6 +8,7 @@ import br.com.loudfeliz.dto.FornecedorResponse;
 import br.com.loudfeliz.dto.ProdutoRequest;
 import br.com.loudfeliz.dto.ProdutoResponse;
 import br.com.loudfeliz.servico.CadastroServico;
+import br.com.loudfeliz.servico.ImagemServico;
 import br.com.loudfeliz.servico.ProdutoServico;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -15,6 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -23,8 +25,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "4. Admin: produtos, categorias e fornecedores")
 @SecurityRequirement(name = "bearer")
@@ -34,10 +38,12 @@ public class AdminCatalogoController {
 
     private final ProdutoServico produtos;
     private final CadastroServico cadastros;
+    private final ImagemServico imagens;
 
-    public AdminCatalogoController(ProdutoServico produtos, CadastroServico cadastros) {
+    public AdminCatalogoController(ProdutoServico produtos, CadastroServico cadastros, ImagemServico imagens) {
         this.produtos = produtos;
         this.cadastros = cadastros;
+        this.imagens = imagens;
     }
 
     @GetMapping("/produtos")
@@ -54,6 +60,12 @@ public class AdminCatalogoController {
     @PutMapping("/produtos/{id}")
     public ProdutoResponse atualizarProduto(@PathVariable Long id, @Valid @RequestBody ProdutoRequest requisicao) {
         return produtos.atualizar(id, requisicao);
+    }
+
+    @Operation(summary = "Envia a foto do produto (JPG, PNG ou WebP até 2 MB) e troca a imagemUrl")
+    @PostMapping(value = "/produtos/{id}/imagem", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ProdutoResponse enviarImagem(@PathVariable Long id, @RequestParam("arquivo") MultipartFile arquivo) {
+        return imagens.salvar(id, arquivo);
     }
 
     @Operation(summary = "Entrada (+) ou saída (−) manual de estoque; nunca fica negativo (RN02)")

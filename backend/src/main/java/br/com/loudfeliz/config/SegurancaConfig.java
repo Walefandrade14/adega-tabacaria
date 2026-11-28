@@ -86,7 +86,7 @@ public class SegurancaConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/", "/error", "/actuator/health/**", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/produtos/**", "/api/categorias/**", "/api/combos/**", "/api/loja/**", "/api/entrega/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/produtos/**", "/api/categorias/**", "/api/combos/**", "/api/loja/**", "/api/entrega/**", "/api/imagens/**").permitAll()
                         .requestMatchers("/api/admin/relatorios/**", "/api/admin/funcionarios/**", "/api/admin/configuracoes/**", "/api/admin/horarios/**", "/api/admin/taxas-entrega/**", "/api/admin/combos/**").hasRole("DONO")
                         .requestMatchers("/api/admin/produtos/**", "/api/admin/categorias/**", "/api/admin/fornecedores/**").hasAnyRole("DONO", "ESTOQUE")
                         .requestMatchers("/api/admin/pdv/**").hasAnyRole("DONO", "CAIXA")

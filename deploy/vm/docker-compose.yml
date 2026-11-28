@@ -43,6 +43,8 @@ services:
       SPRINGDOC_SWAGGERUI_ENABLED: ${SWAGGER:-false}
       SERVER_FORWARD_HEADERS_STRATEGY: framework
       TZ: America/Sao_Paulo
+    volumes:
+      - uploads:/data/uploads
 
   web:
     build: ../../frontend
@@ -62,5 +64,6 @@ services:
 
 volumes:
   mysql:
+  uploads:
   caddy-dados:
   caddy-config:

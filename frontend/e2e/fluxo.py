@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import random
@@ -11,6 +12,7 @@ BASE = os.environ.get("E2E_BASE", "http://localhost:4200")
 MOCK = os.environ.get("E2E_MOCK")
 MINIMO_PRODUTOS = int(os.environ.get("E2E_MINIMO_PRODUTOS", "10"))
 SENHA_DONO = os.environ.get("E2E_SENHA_DONO", "admin123")
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
 COMPRA = {}
 
 
@@ -295,8 +297,13 @@ def operacao(navegador, erros):
     linha.get_by_role("button", name="Editar").click()
     modal = pg.locator("app-produto-formulario")
     modal.locator("select[formcontrolname=fornecedorId]").select_option(label=razao)
+    modal.locator("input[data-foto]").set_input_files(files=[{"name": "nota.txt", "mimeType": "text/plain", "buffer": b"texto"}])
+    expect(modal.locator(".erro-foto")).to_contain_text("JPG, PNG ou WebP")
+    modal.locator("input[data-foto]").set_input_files(files=[{"name": "gin.png", "mimeType": "image/png", "buffer": PNG}])
+    expect(modal.locator(".foto img")).to_have_attribute("src", re.compile(r"^blob:"))
     modal.get_by_role("button", name="Salvar alterações").click()
     expect(modal).to_have_count(0)
+    expect(linha.locator("img")).to_have_attribute("src", re.compile(r"/api/imagens/produto-\d+-[a-f0-9]{32}\.png$"))
     linha.get_by_role("button", name="Editar").click()
     expect(modal.locator("select[formcontrolname=fornecedorId] option:checked")).to_have_text(razao)
     modal.get_by_role("button", name="Fechar").click()
@@ -325,7 +332,7 @@ def operacao(navegador, erros):
     equipe.locator("select[formcontrolname=cargo]").select_option("ENTREGADOR")
     equipe.get_by_role("button", name="Cadastrar funcionário").click()
     expect(equipe.locator(".lista-equipe li", has_text=usuario)).to_contain_text("Entregador")
-    print("dono: fornecedor no produto, combo e entregador ok")
+    print("dono: fornecedor e foto no produto, combo e entregador ok")
 
     cli = contexto(navegador).new_page()
     cli.on("pageerror", lambda e: erros.append(str(e)))
@@ -336,6 +343,10 @@ def operacao(navegador, erros):
     cli.wait_for_url("**/minha-conta")
     cli.goto(BASE + "/produtos")
     card = cli.locator("app-produto-card", has_text=COMPRA["produto"])
+    foto = card.locator("img")
+    expect(foto).to_have_attribute("src", re.compile(r"/api/imagens/"))
+    foto.scroll_into_view_if_needed()
+    cli.wait_for_function("img => img.complete && img.naturalWidth > 0", arg=foto.element_handle())
     card.get_by_role("button", name="Adicionar").click()
     expect(cli.locator(".sacola .contador")).to_have_text("1")
     cli.locator("a.sacola").click()

@@ -1,8 +1,8 @@
-<div class="fundo" (click)="fechar.emit()">
+<div class="fundo" (click)="sair()">
   <form class="janela" role="dialog" aria-modal="true" aria-labelledby="titulo-produto" [formGroup]="form" (ngSubmit)="salvar()" (click)="$event.stopPropagation()" novalidate>
     <header>
       <h2 id="titulo-produto" class="gothic">{{ produto() ? 'Editar produto' : 'Novo produto' }}</h2>
-      <button type="button" class="fechar" (click)="fechar.emit()" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      <button type="button" class="fechar" (click)="sair()" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
     </header>
 
     <div class="conteudo">
@@ -57,9 +57,29 @@
           }
         </label>
 
-        <label class="campo">
-          <span>Imagem <em>(URL, opcional)</em></span>
-          <input type="url" formControlName="imagemUrl" placeholder="https://…" [class.erro]="invalido('imagemUrl')" />
+        <div class="foto inteiro">
+          <img [src]="previa()" alt="" />
+          <div class="foto-acoes">
+            <span class="rotulo">Foto do produto</span>
+            <div class="botoes-foto">
+              <label class="btn btn-outline btn-sm escolher">
+                <i class="bi bi-image"></i> {{ foto() ? 'Trocar foto' : 'Enviar foto' }}
+                <input type="file" accept="image/jpeg,image/png,image/webp" (change)="escolherFoto($event)" data-foto />
+              </label>
+              @if (foto()) {
+                <button type="button" class="btn btn-ghost btn-sm" (click)="tirarFoto()">Desfazer</button>
+              }
+            </div>
+            <small>{{ foto() ? foto()!.name + ' · sobe ao salvar' : 'JPG, PNG ou WebP até 2 MB.' }}</small>
+            @if (erroFoto()) {
+              <small class="erro-foto" role="alert">{{ erroFoto() }}</small>
+            }
+          </div>
+        </div>
+
+        <label class="campo inteiro">
+          <span>Ou endereço da imagem <em>(opcional)</em></span>
+          <input type="text" inputmode="url" formControlName="imagemUrl" placeholder="https://…" [class.erro]="invalido('imagemUrl')" [readonly]="!!foto()" />
           @if (invalido('imagemUrl')) {
             <small>Use um endereço começando com https://</small>
           }
@@ -94,7 +114,7 @@
     </div>
 
     <footer>
-      <button type="button" class="btn btn-ghost" (click)="fechar.emit()">Cancelar</button>
+      <button type="button" class="btn btn-ghost" (click)="sair()">Cancelar</button>
       <button type="submit" class="btn btn-primary" [disabled]="salvando()">
         {{ salvando() ? 'Salvando…' : produto() ? 'Salvar alterações' : 'Cadastrar produto' }}
       </button>

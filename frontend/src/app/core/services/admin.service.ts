@@ -29,6 +29,12 @@ export class AdminService {
     return this.http.put<Produto>(`${this.api}/produtos/${id}`, produto);
   }
 
+  enviarImagem(id: number, arquivo: File): Observable<Produto> {
+    const dados = new FormData();
+    dados.append('arquivo', arquivo);
+    return this.http.post<Produto>(`${this.api}/produtos/${id}/imagem`, dados);
+  }
+
   ajustarEstoque(id: number, ajuste: number): Observable<Produto> {
     return this.http.patch<Produto>(`${this.api}/produtos/${id}/estoque`, { ajuste });
   }

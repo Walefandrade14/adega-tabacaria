@@ -30,6 +30,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 public class TratadorDeErros {
@@ -90,6 +91,11 @@ public class TratadorDeErros {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ProblemDetail tipoInvalido(MethodArgumentTypeMismatchException e) {
         return problema(HttpStatus.BAD_REQUEST, "Requisição inválida", "Valor inválido para o parâmetro '" + e.getName() + "'.");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail arquivoGrande(MaxUploadSizeExceededException e) {
+        return problema(HttpStatus.CONTENT_TOO_LARGE, "Requisição grande demais", "A imagem passa de 2 MB.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

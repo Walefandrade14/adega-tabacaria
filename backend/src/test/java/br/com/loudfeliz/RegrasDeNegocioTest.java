@@ -8,9 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -32,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -709,6 +712,46 @@ class RegrasDeNegocioTest {
         String balcao = chamar(post("/api/admin/pdv/vendas"), dono, """
                 {"itens":[%s],"formaPagamento":"DINHEIRO","documentoConferido":true}""".formatted(item(restrito, 1)), 201);
         assertFalse(JsonPath.<Boolean>read(balcao, "$.conferirDocumento"));
+    }
+
+    @Test
+    void fotoDoProdutoSobeAparecePublicaETrocaAAnterior() throws Exception {
+        long produto = novoProduto("15.00", 5, false, false, null);
+        byte[] png = java.util.Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+
+        String primeira = enviarFoto(produto, dono, new MockMultipartFile("arquivo", "foto.png", "image/png", png), 200);
+        String url = JsonPath.read(primeira, "$.imagemUrl");
+        assertTrue(url.matches("/api/imagens/produto-" + produto + "-[a-f0-9]{32}\\.png"), url);
+        mvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age")))
+                .andExpect(content().bytes(png));
+
+        String segunda = enviarFoto(produto, dono, new MockMultipartFile("arquivo", "outra.png", "image/png", png), 200);
+        assertTrue(!url.equals(JsonPath.read(segunda, "$.imagemUrl")));
+        chamar(get(url), null, null, 404);
+
+        String falsa = enviarFoto(produto, dono, new MockMultipartFile("arquivo", "foto.png", "image/png",
+                "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8)), 400);
+        assertEquals("Envie uma imagem JPG, PNG ou WebP.", JsonPath.read(falsa, "$.detail"));
+        enviarFoto(produto, dono, new MockMultipartFile("arquivo", "vazia.png", "image/png", new byte[0]), 400);
+        enviarFoto(produto, novoFuncionario("CAIXA", "caixa123"), new MockMultipartFile("arquivo", "foto.png", "image/png", png), 403);
+        enviarFoto(produto, null, new MockMultipartFile("arquivo", "foto.png", "image/png", png), 401);
+        enviarFoto(999_999, dono, new MockMultipartFile("arquivo", "foto.png", "image/png", png), 404);
+
+        chamar(get("/api/imagens/..%2Fapplication.properties"), null, null, 400);
+        chamar(get("/api/imagens/produto-1-naoexiste.png"), null, null, 404);
+    }
+
+    private String enviarFoto(long produto, String token, MockMultipartFile arquivo, int esperado) throws Exception {
+        var requisicao = multipart("/api/admin/produtos/" + produto + "/imagem").file(arquivo);
+        if (token != null) {
+            requisicao.header("Authorization", "Bearer " + token);
+        }
+        return mvc.perform(requisicao).andExpect(status().is(esperado)).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
     }
 
     private record Cliente(String token, Long enderecoId) {
