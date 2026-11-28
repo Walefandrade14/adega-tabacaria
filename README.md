@@ -71,6 +71,13 @@ cd backend
 ./mvnw test
 ```
 
+Testes do site (Karma + Jasmine no Chrome headless): máscaras e validadores, mensagens de erro, interceptor (cookie, CSRF, sessão expirada), sessão sem token no navegador, guards, carrinho e a janela "Minha senha":
+
+```bash
+cd frontend
+npm test                # ou npm run test:ci para ver a cobertura
+```
+
 ## Endpoints principais
 
 Público: `GET /api/produtos`, `GET /api/produtos/{id}`, `GET /api/imagens/{arquivo}` (fotos enviadas pelo painel), `GET /api/categorias`, `GET /api/combos`, `GET /api/loja/status`, `GET /api/entrega/regioes`, `GET /api/entrega/taxa?bairro=`.
