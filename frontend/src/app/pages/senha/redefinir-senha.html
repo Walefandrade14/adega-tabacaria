@@ -1,0 +1,49 @@
+<section class="page-top">
+  <div class="container">
+    <span class="eyebrow ruled">Sua conta</span>
+    <h1 class="gothic">Nova senha</h1>
+    <p class="caps">Crie uma senha para voltar a entrar</p>
+  </div>
+</section>
+
+<section class="container corpo">
+  @if (!chave() || linkInvalido()) {
+    <div class="cartao form" data-link-invalido>
+      <p class="alerta erro" role="alert">
+        <i class="bi bi-link-45deg"></i>
+        <span>{{ erro() ?? 'Este link não tem o código de redefinição. Abra o link do e-mail de novo ou peça outro.' }}</span>
+      </p>
+      <a routerLink="/esqueci-senha" class="btn btn-primary">Pedir outro link</a>
+      <a routerLink="/entrar" class="voltar link-ouro"><i class="bi bi-arrow-left"></i> Voltar para o login</a>
+    </div>
+  } @else {
+    <form class="cartao form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      @if (erro()) {
+        <p class="alerta erro" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ erro() }}</p>
+      }
+      <label class="campo">
+        <span>Nova senha</span>
+        <div class="senha">
+          <input [type]="verSenha() ? 'text' : 'password'" formControlName="novaSenha" autocomplete="new-password" [class.erro]="invalido('novaSenha')" />
+          <button type="button" class="olho" (click)="verSenha.set(!verSenha())" [attr.aria-label]="verSenha() ? 'Esconder senha' : 'Mostrar senha'">
+            <i class="bi" [class.bi-eye]="!verSenha()" [class.bi-eye-slash]="verSenha()"></i>
+          </button>
+        </div>
+        @if (invalido('novaSenha')) {
+          <small>Use de 6 a 72 caracteres.</small>
+        }
+      </label>
+      <label class="campo">
+        <span>Repita a nova senha</span>
+        <input [type]="verSenha() ? 'text' : 'password'" formControlName="confirmacao" autocomplete="new-password" [class.erro]="invalido('confirmacao')" />
+        @if (invalido('confirmacao')) {
+          <small>As senhas não são iguais.</small>
+        }
+      </label>
+      <p class="nota">Depois de trocar, quem estava conectado com a senha antiga em outro aparelho é desconectado.</p>
+      <button type="submit" class="btn btn-primary" [disabled]="enviando()">
+        {{ enviando() ? 'Salvando…' : 'Salvar nova senha' }}
+      </button>
+    </form>
+  }
+</section>

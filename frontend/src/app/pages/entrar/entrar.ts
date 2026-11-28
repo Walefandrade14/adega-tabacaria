@@ -18,6 +18,7 @@ export class Entrar {
   private readonly fb = inject(FormBuilder);
 
   readonly voltar = input<string>();
+  readonly redefinida = input<string>();
 
   readonly enviando = signal(false);
   readonly lento = signal(false);

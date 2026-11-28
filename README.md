@@ -48,7 +48,9 @@ Telas do site:
 | Rota | Quem usa | O que faz |
 |---|---|---|
 | `/cadastro` | Cliente | Cria a conta (nome, nascimento, e-mail, senha; CPF e telefone opcionais) |
-| `/entrar` | Cliente | Login |
+| `/entrar` | Cliente | Login, com o link "Esqueci minha senha" |
+| `/esqueci-senha` | Cliente | Pede o link de redefinição por e-mail (a resposta é a mesma exista ou não a conta) |
+| `/redefinir-senha` | Cliente | Cria a senha nova pelo link do e-mail (vale 30 minutos e uma vez só); derruba as sessões antigas |
 | `/minha-conta` | Cliente | Dados, troca de senha e endereços de entrega: criar, editar e remover (CEP preenche sozinho e mostra se a loja entrega no bairro) |
 | `/carrinho` | Visitante / cliente | Itens com quantidade, entrega ou retirada, endereço, descontos, taxa e total calculados pela API; mostra a regra que bloqueia (RN01–RN09) |
 | `/pedidos` | Cliente | Meus pedidos com o status de cada um |
@@ -82,7 +84,7 @@ npm test                # ou npm run test:ci para ver a cobertura
 
 Público: `GET /api/produtos`, `GET /api/produtos/{id}`, `GET /api/imagens/{arquivo}` (fotos enviadas pelo painel), `GET /api/categorias`, `GET /api/combos`, `GET /api/loja/status`, `GET /api/entrega/regioes`, `GET /api/entrega/taxa?bairro=`.
 
-Autenticação: `POST /api/auth/cadastro`, `POST /api/auth/login`, `POST /api/auth/funcionarios/login` — gravam a sessão num cookie `HttpOnly` (o que o site usa) e devolvem o mesmo JWT no corpo, para usar em `Authorization: Bearer <token>` no Postman, Thunder Client ou Swagger. `GET /api/sessao` confere a sessão atual e `POST /api/auth/sair` apaga o cookie.
+Autenticação: `POST /api/auth/cadastro`, `POST /api/auth/login`, `POST /api/auth/funcionarios/login` — gravam a sessão num cookie `HttpOnly` (o que o site usa) e devolvem o mesmo JWT no corpo, para usar em `Authorization: Bearer <token>` no Postman, Thunder Client ou Swagger. `GET /api/sessao` confere a sessão atual e `POST /api/auth/sair` apaga o cookie. Recuperação de senha: `POST /api/auth/senha/esqueci` (`{"email"}`, sempre 202, no máximo 3 e-mails por hora por conta) e `POST /api/auth/senha/redefinir` (`{"token","novaSenha"}`); o banco guarda só o hash SHA-256 do token.
 
 Cliente: `PUT /api/clientes/me` (nome e telefone), `PUT /api/clientes/me/senha`, endereços em `/api/clientes/me/enderecos` (GET, POST, PUT `/{id}`, DELETE `/{id}`), `POST /api/carrinho/simular`, `POST /api/pedidos`, `POST /api/pedidos/{id}/pagamentos`, `POST /api/pagamentos/{id}/confirmar-pix`, `POST /api/pedidos/{id}/cancelar`.
 
@@ -177,5 +179,19 @@ O workflow `Monitor` (`.github/workflows/monitor.yml`) roda a cada 6 horas e tam
 - Outro endereço: crie a variável de repositório `SITE_URL` (Settings → Secrets and variables → Actions → Variables).
 - VM desligada de propósito: crie a variável `MONITOR_DESLIGADO=true` para pausar os avisos.
 - O GitHub pausa workflows agendados depois de 60 dias sem commits no repositório; é só reativar na aba Actions.
+
+### E-mail (recuperação de senha)
+
+Sem servidor de e-mail configurado, a API escreve o link de redefinição no log (`sudo docker compose -f deploy/vm/docker-compose.yml logs api | grep "Link de redefinição"`), o que serve para a demonstração. Para mandar e-mail de verdade, coloque no `deploy/vm/.env` os dados de um SMTP (Gmail com senha de app, Brevo, Outlook etc.) e rode o `instalar.sh` de novo:
+
+```
+MAIL_HOST=smtp-relay.brevo.com
+MAIL_PORT=587
+MAIL_USER=seu-login-smtp
+MAIL_PASSWORD=sua-chave-smtp
+MAIL_FROM=LouD Feliz <nao-responda@seu-dominio>
+```
+
+O link do e-mail usa o `SITE_URL` do `.env`, que o `instalar.sh` preenche com o endereço da VM.
 
 O usuário e a senha do `dono` seguem o `ADMIN_USER` e o `ADMIN_PASSWORD` do `.env`: para trocar, edite lá e rode o `instalar.sh` de novo. O CI sobe essa mesma stack com o `instalar.sh` e roda o teste de ponta a ponta contra ela.

@@ -43,6 +43,14 @@ export class AuthService {
       .pipe(map(s => this.guardar(s)));
   }
 
+  esqueciSenha(email: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/senha/esqueci`, { email });
+  }
+
+  redefinirSenha(token: string, novaSenha: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/senha/redefinir`, { token, novaSenha }).pipe(map(() => this.encerrarLocal()));
+  }
+
   renomear(nome: string): void {
     const sessao = this.sessao();
     if (sessao) this.guardar({ ...sessao, nome });

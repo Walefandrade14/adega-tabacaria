@@ -8,6 +8,9 @@
 
 <section class="container corpo">
   <form class="cartao form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+    @if (redefinida() && !erro()) {
+      <p class="alerta ok" role="status" data-senha-redefinida><i class="bi bi-shield-check"></i> Senha nova salva. Entre com ela.</p>
+    }
     @if (erro()) {
       <p class="alerta erro" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ erro() }}</p>
     }
@@ -32,6 +35,7 @@
         <small>Informe sua senha.</small>
       }
     </label>
+    <a routerLink="/esqueci-senha" class="esqueci link-ouro">Esqueci minha senha</a>
 
     <button type="submit" class="btn btn-primary" [disabled]="enviando()">
       @if (enviando()) {

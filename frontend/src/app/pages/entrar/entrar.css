@@ -63,3 +63,9 @@
   font-size: 13px;
   color: var(--muted);
 }
+
+.esqueci {
+  align-self: flex-end;
+  margin-top: -8px;
+  font-size: 13px;
+}

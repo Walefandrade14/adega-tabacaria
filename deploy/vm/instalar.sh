@@ -57,10 +57,17 @@ if [ -n "$ENDERECO" ]; then
   if [[ "$ENDERECO" =~ ^[0-9.]+$ ]]; then
     definir SITE_ADDRESS ":80"
     definir CORS_ORIGINS "http://$ENDERECO"
+    definir SITE_URL "http://$ENDERECO"
   else
     definir SITE_ADDRESS "$ENDERECO"
     definir CORS_ORIGINS "https://$ENDERECO"
+    definir SITE_URL "https://$ENDERECO"
   fi
+fi
+
+if ! grep -q '^SITE_URL=' .env; then
+  origem="$(grep '^CORS_ORIGINS=' .env | cut -d= -f2 | cut -d, -f1)"
+  definir SITE_URL "${origem:-http://localhost}"
 fi
 
 set -a

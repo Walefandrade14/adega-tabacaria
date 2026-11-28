@@ -60,6 +60,20 @@ describe('AuthService', () => {
     backend.expectOne(r => r.method === 'POST' && r.url === `${API}/auth/sair`).flush(null);
   });
 
+  it('esqueci a senha e redefinir chamam a API e a redefinição encerra a sessão local', () => {
+    const auth = criar();
+    auth.sessao.set({ tipo: 'Bearer', expiraEm: FUTURO, nome: 'Ana', perfil: 'CLIENTE' });
+    auth.esqueciSenha('ana@teste.com').subscribe();
+    const pedido = backend.expectOne(`${API}/auth/senha/esqueci`);
+    expect(pedido.request.body).toEqual({ email: 'ana@teste.com' });
+    pedido.flush(null, { status: 202, statusText: 'Accepted' });
+    auth.redefinirSenha('abc', 'nova1234').subscribe();
+    const req = backend.expectOne(`${API}/auth/senha/redefinir`);
+    expect(req.request.body).toEqual({ token: 'abc', novaSenha: 'nova1234' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(auth.sessao()).toBeNull();
+  });
+
   it('funcionário troca a própria senha e a sessão nova é guardada', () => {
     const auth = criar();
     auth.trocarSenhaFuncionario('velha123', 'nova1234').subscribe();

@@ -3,7 +3,9 @@ import json
 import os
 import random
 import re
+import subprocess
 import sys
+import time
 import uuid
 
 from playwright.sync_api import expect, sync_playwright
@@ -405,6 +407,81 @@ def operacao(navegador, erros):
     print("balcão: venda em dinheiro sem cadastro ok")
 
 
+def log_da_api():
+    comando = os.environ.get("E2E_LOG_CMD")
+    if comando:
+        return subprocess.run(comando, shell=True, capture_output=True, text=True).stdout
+    arquivo = os.environ.get("E2E_LOG_API")
+    if arquivo and os.path.exists(arquivo):
+        with open(arquivo, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    return None
+
+
+def link_de_redefinicao(antes):
+    for _ in range(20):
+        log = log_da_api()
+        if log is None:
+            return None
+        links = re.findall(r"Link de redefinição para \S+: \S+(/redefinir-senha\?token=[A-Za-z0-9_-]+)", log)
+        novos = [l for l in links if l not in antes]
+        if novos:
+            return novos[-1]
+        time.sleep(0.5)
+    raise AssertionError("o link de redefinição não apareceu no log da API")
+
+
+def recuperar_senha(navegador, erros):
+    pg = contexto(navegador).new_page()
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+
+    pg.goto(BASE + "/redefinir-senha?token=token-que-nao-existe")
+    expect(pg).to_have_url(BASE + "/redefinir-senha")
+    pg.fill("input[formcontrolname=novaSenha]", "qualquer1")
+    pg.fill("input[formcontrolname=confirmacao]", "qualquer1")
+    pg.get_by_role("button", name="Salvar nova senha").click()
+    expect(pg.locator("[data-link-invalido]")).to_contain_text("inválido ou já expirou")
+
+    log = log_da_api()
+    antes = set(re.findall(r"/redefinir-senha\?token=[A-Za-z0-9_-]+", log or ""))
+    pg.goto(BASE + "/entrar")
+    pg.get_by_role("link", name="Esqueci minha senha").click()
+    pg.wait_for_url("**/esqueci-senha")
+    pg.fill("input[formcontrolname=email]", COMPRA["email"])
+    pg.get_by_role("button", name="Enviar link").click()
+    expect(pg.locator("[data-link-enviado]")).to_contain_text(COMPRA["email"])
+
+    caminho = link_de_redefinicao(antes)
+    if caminho is None:
+        print("recuperação de senha: link inválido e pedido ok (sem log da API para seguir o link)")
+        return
+    pg.goto(BASE + caminho)
+    expect(pg).to_have_url(BASE + "/redefinir-senha")
+    pg.fill("input[formcontrolname=novaSenha]", "recuperada1")
+    pg.fill("input[formcontrolname=confirmacao]", "recuperada2")
+    pg.get_by_role("button", name="Salvar nova senha").click()
+    expect(pg.get_by_text("As senhas não são iguais.")).to_be_visible()
+    pg.fill("input[formcontrolname=confirmacao]", "recuperada1")
+    pg.get_by_role("button", name="Salvar nova senha").click()
+    pg.wait_for_url("**/entrar?redefinida=1")
+    expect(pg.locator("[data-senha-redefinida]")).to_be_visible()
+    pg.fill("input[formcontrolname=email]", COMPRA["email"])
+    pg.fill("input[formcontrolname=senha]", COMPRA["senha"])
+    pg.click("button[type=submit]")
+    expect(pg.locator(".alerta.erro")).to_be_visible()
+    pg.fill("input[formcontrolname=senha]", "recuperada1")
+    pg.click("button[type=submit]")
+    pg.wait_for_url("**/minha-conta")
+    COMPRA["senha"] = "recuperada1"
+
+    pg.goto(BASE + caminho)
+    pg.fill("input[formcontrolname=novaSenha]", "outra1234")
+    pg.fill("input[formcontrolname=confirmacao]", "outra1234")
+    pg.get_by_role("button", name="Salvar nova senha").click()
+    expect(pg.locator("[data-link-invalido]")).to_be_visible()
+    print("recuperação de senha: pedido, link do e-mail, senha nova, login e link de uso único ok")
+
+
 def cadastro_sem_cpf(navegador, erros):
     pg = contexto(navegador).new_page()
     pg.on("pageerror", lambda e: erros.append(str(e)))
@@ -464,6 +541,7 @@ def main():
             cliente(navegador, erros)
             dono(navegador, erros)
             operacao(navegador, erros)
+            recuperar_senha(navegador, erros)
             cadastro_sem_cpf(navegador, erros)
             tratamento_de_erros(navegador, erros)
         except Exception as e:
