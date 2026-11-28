@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Convert;
+import java.time.LocalDateTime;
 import br.com.loudfeliz.dominio.conversor.CargoConverter;
 
 @Entity
@@ -35,6 +36,9 @@ public class Funcionario {
 
     @Column(nullable = false)
     private boolean ativo = true;
+
+    @Column(name = "senha_alterada_em")
+    private LocalDateTime senhaAlteradaEm;
 
     public Long getId() {
         return id;
@@ -90,5 +94,13 @@ public class Funcionario {
 
     public void setAtivo(boolean ativo) {
         this.ativo = ativo;
+    }
+
+    public LocalDateTime getSenhaAlteradaEm() {
+        return senhaAlteradaEm;
+    }
+
+    public void setSenhaAlteradaEm(LocalDateTime senhaAlteradaEm) {
+        this.senhaAlteradaEm = senhaAlteradaEm;
     }
 }

@@ -1,0 +1,131 @@
+.combos {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+}
+
+.topo-combos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.form-combo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--gold-line);
+  border-radius: 8px;
+}
+
+.itens-combo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rotulo {
+  font-family: var(--font-caps);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.linha-item {
+  display: flex;
+  gap: 8px;
+}
+
+.linha-item select,
+.linha-item input {
+  padding: 8px 10px;
+  border: 1px solid var(--gold-line);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color-scheme: dark;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.linha-item select {
+  flex: 1;
+  min-width: 0;
+}
+
+.linha-item input {
+  width: 80px;
+}
+
+.adicionar {
+  align-self: flex-start;
+}
+
+.rodape {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.carregando,
+.vazio {
+  color: var(--muted);
+  text-align: center;
+}
+
+.lista-combos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-combos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid rgba(201, 161, 94, 0.12);
+}
+
+.lista-combos li.inativo .quem {
+  opacity: 0.55;
+}
+
+.quem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quem span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.erro {
+  border-color: var(--red) !important;
+}
+
+@media (max-width: 640px) {
+  .form-combo .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

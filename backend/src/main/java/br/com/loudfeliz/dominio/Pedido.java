@@ -38,6 +38,10 @@ public class Pedido {
     @JoinColumn(name = "funcionario_id")
     private Funcionario funcionario;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "entregador_id")
+    private Funcionario entregador;
+
     @Convert(converter = TipoEntregaConverter.class)
     @Column(name = "tipo_entrega", nullable = false)
     private TipoEntrega tipoEntrega;
@@ -119,6 +123,14 @@ public class Pedido {
 
     public void setFuncionario(Funcionario funcionario) {
         this.funcionario = funcionario;
+    }
+
+    public Funcionario getEntregador() {
+        return entregador;
+    }
+
+    public void setEntregador(Funcionario entregador) {
+        this.entregador = entregador;
     }
 
     public TipoEntrega getTipoEntrega() {

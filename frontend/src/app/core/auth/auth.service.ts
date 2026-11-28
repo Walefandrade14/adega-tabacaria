@@ -37,6 +37,12 @@ export class AuthService {
       .pipe(map(s => this.guardar(s)));
   }
 
+  trocarSenhaFuncionario(senhaAtual: string, novaSenha: string): Observable<Sessao> {
+    return this.http
+      .put<Sessao>(`${environment.apiUrl}/admin/me/senha`, { senhaAtual, novaSenha })
+      .pipe(map(s => this.guardar(s)));
+  }
+
   renomear(nome: string): void {
     const sessao = this.sessao();
     if (sessao) this.guardar({ ...sessao, nome });

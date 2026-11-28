@@ -22,6 +22,10 @@ public interface PedidoRepositorio extends JpaRepository<Pedido, Long> {
 
     Page<Pedido> findByStatusIn(Collection<StatusPedido> status, Pageable pagina);
 
+    Page<Pedido> findByEntregadorId(Long entregadorId, Pageable pagina);
+
+    Page<Pedido> findByEntregadorIdAndStatusIn(Long entregadorId, Collection<StatusPedido> status, Pageable pagina);
+
     boolean existsByEnderecoEntregaId(Long enderecoId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

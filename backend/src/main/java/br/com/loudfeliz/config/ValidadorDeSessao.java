@@ -5,6 +5,7 @@ import br.com.loudfeliz.dominio.Funcionario;
 import br.com.loudfeliz.repositorio.ClienteRepositorio;
 import br.com.loudfeliz.repositorio.FuncionarioRepositorio;
 import br.com.loudfeliz.servico.TokenServico;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
@@ -32,13 +33,18 @@ public class ValidadorDeSessao {
             if (perfis == null || !perfis.contains(funcionario.getCargo().name())) {
                 throw encerrada();
             }
+            exigirVersao(jwt, funcionario.getSenhaAlteradaEm());
         } else if ("cliente".equals(tipo)) {
             Cliente cliente = clientes.findById(id).orElseThrow(ValidadorDeSessao::encerrada);
-            String versao = TokenServico.versaoDaSenha(cliente.getSenhaAlteradaEm());
-            if (versao != null && !versao.equals(jwt.getClaimAsString(TokenServico.CLAIM_VERSAO_SENHA))) {
-                throw encerrada();
-            }
+            exigirVersao(jwt, cliente.getSenhaAlteradaEm());
         } else {
+            throw encerrada();
+        }
+    }
+
+    private static void exigirVersao(Jwt jwt, LocalDateTime senhaAlteradaEm) {
+        String versao = TokenServico.versaoDaSenha(senhaAlteradaEm);
+        if (versao != null && !versao.equals(jwt.getClaimAsString(TokenServico.CLAIM_VERSAO_SENHA))) {
             throw encerrada();
         }
     }

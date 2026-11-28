@@ -41,3 +41,48 @@ export interface Configuracao {
   chave: string;
   valor: string;
 }
+
+export interface Fornecedor {
+  id: number;
+  razaoSocial: string;
+  cnpj: string;
+  telefone: string | null;
+  email: string | null;
+}
+
+export interface FornecedorCadastro {
+  razaoSocial: string;
+  cnpj: string;
+  telefone: string | null;
+  email: string | null;
+}
+
+export interface ComboItem {
+  produtoId: number;
+  produtoNome: string;
+  quantidade: number;
+}
+
+export interface Combo {
+  id: number;
+  nome: string;
+  descontoPercentual: number | null;
+  descontoValorFixo: number | null;
+  ativo: boolean;
+  itens: ComboItem[];
+}
+
+export interface ComboCadastro {
+  nome: string;
+  descontoPercentual: number | null;
+  descontoValorFixo: number | null;
+  ativo: boolean;
+  itens: { produtoId: number; quantidade: number }[];
+}
+
+export interface VendaBalcao {
+  clienteCpf: string | null;
+  itens: { produtoId: number; quantidade: number }[];
+  formaPagamento: 'CARTAO_CREDITO' | 'CARTAO_DEBITO' | 'PIX' | 'DINHEIRO';
+  documentoConferido: boolean;
+}

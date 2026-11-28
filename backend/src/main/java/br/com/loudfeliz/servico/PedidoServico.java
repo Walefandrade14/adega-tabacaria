@@ -37,6 +37,7 @@ import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -114,9 +115,47 @@ public class PedidoServico {
 
     @Transactional(readOnly = true)
     public PaginaResponse<PedidoResponse> listar(List<StatusPedido> status, int pagina, int tamanho) {
+        return listar(null, status, pagina, tamanho);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginaResponse<PedidoResponse> listar(Long funcionarioId, List<StatusPedido> status, int pagina, int tamanho) {
         PageRequest paginacao = PageRequest.of(Math.max(pagina, 0), Math.max(1, Math.min(tamanho, 100)), Sort.by(Sort.Direction.DESC, "id"));
-        Page<Pedido> resultado = status == null || status.isEmpty() ? pedidos.findAll(paginacao) : pedidos.findByStatusIn(status, paginacao);
+        boolean semFiltro = status == null || status.isEmpty();
+        Funcionario funcionario = funcionarioId == null ? null : funcionario(funcionarioId);
+        Page<Pedido> resultado;
+        if (funcionario != null && funcionario.getCargo() == Cargo.ENTREGADOR) {
+            resultado = semFiltro
+                    ? pedidos.findByEntregadorId(funcionario.getId(), paginacao)
+                    : pedidos.findByEntregadorIdAndStatusIn(funcionario.getId(), status, paginacao);
+        } else {
+            resultado = semFiltro ? pedidos.findAll(paginacao) : pedidos.findByStatusIn(status, paginacao);
+        }
         return PaginaResponse.de(resultado.map(PedidoResponse::de));
+    }
+
+    @Transactional
+    public PedidoResponse atribuirEntregador(Long funcionarioId, Long pedidoId, Long entregadorId) {
+        Funcionario funcionario = funcionario(funcionarioId);
+        if (funcionario.getCargo() == Cargo.ENTREGADOR) {
+            throw new AccessDeniedException("O entregador não escolhe as entregas.");
+        }
+        Pedido pedido = pedidoTravado(pedidoId);
+        if (pedido.getTipoEntrega() != TipoEntrega.DELIVERY) {
+            throw new RequisicaoInvalidaException("Só pedidos de entrega têm entregador.");
+        }
+        if (pedido.getStatus() == StatusPedido.CONCLUIDO || pedido.getStatus() == StatusPedido.CANCELADO) {
+            throw new RequisicaoInvalidaException("Este pedido já foi finalizado.");
+        }
+        if (entregadorId == null) {
+            pedido.setEntregador(null);
+            return PedidoResponse.de(pedido);
+        }
+        Funcionario entregador = funcionarios.findById(entregadorId)
+                .filter(f -> f.isAtivo() && f.getCargo() == Cargo.ENTREGADOR)
+                .orElseThrow(() -> new RequisicaoInvalidaException("Escolha um entregador ativo."));
+        pedido.setEntregador(entregador);
+        return PedidoResponse.de(pedido);
     }
 
     @Transactional(readOnly = true)
@@ -145,6 +184,12 @@ public class PedidoServico {
         Funcionario funcionario = funcionario(funcionarioId);
         Pedido pedido = pedidoTravado(pedidoId);
         StatusPedido atual = pedido.getStatus();
+        if (funcionario.getCargo() == Cargo.ENTREGADOR) {
+            boolean dele = pedido.getEntregador() != null && pedido.getEntregador().getId().equals(funcionario.getId());
+            if (!dele || novo == StatusPedido.EM_SEPARACAO) {
+                throw new AccessDeniedException("Esta entrega não está com você.");
+            }
+        }
         boolean valido = switch (novo) {
             case EM_SEPARACAO -> atual == StatusPedido.PAGO;
             case EM_ENTREGA -> atual == StatusPedido.EM_SEPARACAO && pedido.getTipoEntrega() == TipoEntrega.DELIVERY;
@@ -176,7 +221,8 @@ public class PedidoServico {
             throw new RegraNegocioException("RN08", "Este pedido já foi finalizado.");
         }
         boolean depoisDaSeparacao = pedido.getStatus() == StatusPedido.EM_SEPARACAO || pedido.getStatus() == StatusPedido.EM_ENTREGA;
-        boolean responsavel = pedido.getFuncionario() != null && pedido.getFuncionario().getId().equals(funcionario.getId());
+        boolean responsavel = (pedido.getFuncionario() != null && pedido.getFuncionario().getId().equals(funcionario.getId()))
+                || (pedido.getEntregador() != null && pedido.getEntregador().getId().equals(funcionario.getId()));
         if (depoisDaSeparacao && funcionario.getCargo() != Cargo.DONO && !responsavel) {
             throw new RegraNegocioException("RN08", "Depois da separação, só o Dono ou o funcionário responsável pode aprovar o cancelamento.");
         }

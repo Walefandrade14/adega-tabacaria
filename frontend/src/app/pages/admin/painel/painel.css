@@ -91,9 +91,6 @@
 
 .abas button {
   flex: none;
-}
-
-.abas button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -174,6 +171,29 @@
   color: var(--text);
   font: inherit;
   font-size: 13px;
+}
+
+.entregador {
+  display: block;
+  max-width: 180px;
+  height: 32px;
+  margin-top: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--gold-line);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.dica-entregas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .ferramentas .check {

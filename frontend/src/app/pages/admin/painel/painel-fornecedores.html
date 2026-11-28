@@ -1,0 +1,79 @@
+<div class="cartao fornecedores">
+  <form class="novo-fornecedor" [formGroup]="formNovo" (ngSubmit)="criar()" novalidate>
+    <h2 class="cartao-titulo">Novo fornecedor</h2>
+    <div class="form-grid">
+      <label class="campo inteiro">
+        <span>Razão social</span>
+        <input type="text" formControlName="razaoSocial" [class.erro]="invalido(formNovo, 'razaoSocial')" />
+        @if (invalido(formNovo, 'razaoSocial')) {
+          <small>Informe a razão social.</small>
+        }
+      </label>
+      <label class="campo">
+        <span>CNPJ</span>
+        <input type="text" inputmode="numeric" formControlName="cnpj" placeholder="00.000.000/0000-00" maxlength="18" (input)="mascarar(formNovo, 'cnpj')" [class.erro]="invalido(formNovo, 'cnpj')" />
+        @if (invalido(formNovo, 'cnpj')) {
+          <small>Informe os 14 dígitos do CNPJ.</small>
+        }
+      </label>
+      <label class="campo">
+        <span>Telefone <em>(opcional)</em></span>
+        <input type="text" inputmode="tel" formControlName="telefone" placeholder="(11) 90000-0000" maxlength="15" (input)="mascarar(formNovo, 'telefone')" />
+      </label>
+      <label class="campo">
+        <span>E-mail <em>(opcional)</em></span>
+        <input type="email" formControlName="email" [class.erro]="invalido(formNovo, 'email')" />
+        @if (invalido(formNovo, 'email')) {
+          <small>E-mail inválido.</small>
+        }
+      </label>
+      <div class="enviar">
+        <button type="submit" class="btn btn-primary" [disabled]="salvando()"><i class="bi bi-truck"></i> Cadastrar fornecedor</button>
+      </div>
+    </div>
+  </form>
+
+  @if (erro()) {
+    <p class="alerta erro" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ erro() }}</p>
+  }
+
+  @if (carregando()) {
+    <p class="carregando">Carregando fornecedores…</p>
+  } @else {
+    <ul class="lista-fornecedores">
+      @for (f of fornecedores(); track f.id) {
+        <li>
+          @if (editando() === f.id) {
+            <form class="edicao" [formGroup]="formEdicao" (ngSubmit)="salvar(f)" novalidate>
+              <input type="text" formControlName="razaoSocial" aria-label="Razão social" [class.erro]="invalido(formEdicao, 'razaoSocial')" />
+              <input type="text" inputmode="numeric" formControlName="cnpj" aria-label="CNPJ" maxlength="18" (input)="mascarar(formEdicao, 'cnpj')" [class.erro]="invalido(formEdicao, 'cnpj')" />
+              <input type="text" inputmode="tel" formControlName="telefone" aria-label="Telefone" maxlength="15" (input)="mascarar(formEdicao, 'telefone')" />
+              <input type="email" formControlName="email" aria-label="E-mail" [class.erro]="invalido(formEdicao, 'email')" />
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="salvando()">Salvar</button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="editando.set(null)">Cancelar</button>
+            </form>
+          } @else {
+            <div class="quem">
+              <strong>{{ f.razaoSocial }}</strong>
+              <span>CNPJ {{ cnpj(f.cnpj) }}@if (f.telefone) { · {{ f.telefone }} }@if (f.email) { · {{ f.email }} }</span>
+            </div>
+            <div class="acoes">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="editar(f)"><i class="bi bi-pencil"></i> Editar</button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-ghost]="confirmarRemocao() !== f.id"
+                [class.btn-perigo]="confirmarRemocao() === f.id"
+                [disabled]="salvando()"
+                (click)="remover(f)">
+                <i class="bi bi-trash3"></i> {{ confirmarRemocao() === f.id ? 'Confirmar remoção' : 'Remover' }}
+              </button>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="vazio">Nenhum fornecedor cadastrado.</li>
+      }
+    </ul>
+  }
+</div>

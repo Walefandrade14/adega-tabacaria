@@ -1,0 +1,80 @@
+.fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.janela {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 420px;
+  border: 1px solid var(--gold-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+}
+
+header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--gold-line);
+}
+
+header h2 {
+  font-size: 28px;
+  color: var(--red);
+}
+
+.fechar {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--gold-line);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px;
+}
+
+.nota {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--gold-line);
+}
+
+@media (max-width: 600px) {
+  .fundo {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .janela {
+    max-width: none;
+    border-radius: 10px 10px 0 0;
+  }
+}

@@ -375,6 +375,61 @@ class RegrasDeNegocioTest {
     }
 
     @Test
+    void entregaAtribuidaSoApareceEAndaComOEntregadorDela() throws Exception {
+        String entregadorA = novoFuncionario("ENTREGADOR", "entrega123");
+        String entregadorB = novoFuncionario("ENTREGADOR", "entrega123");
+        List<Integer> entregadores = JsonPath.read(chamar(get("/api/admin/entregadores"), dono, null, 200), "$[*].id");
+        assertTrue(entregadores.size() >= 2);
+
+        long produto = novoProduto("60.00", 10, false, false, null);
+        Cliente cliente = novoCliente(LocalDate.of(1990, 1, 1), "Centro");
+        long pedido = id(chamar(post("/api/pedidos"), cliente.token(), carrinho("DELIVERY", cliente.enderecoId(), item(produto, 1)), 201));
+        chamar(post("/api/pedidos/" + pedido + "/pagamentos"), cliente.token(), """
+                {"forma":"CARTAO_CREDITO"}""", 201);
+        mudarStatus(pedido, "EM_SEPARACAO", 200);
+
+        long idEntregadorA = idDoFuncionario(entregadorA);
+        chamar(patch("/api/admin/pedidos/" + pedido + "/entregador"), entregadorA, """
+                {"entregadorId":%d}""".formatted(idEntregadorA), 403);
+        String atribuido = chamar(patch("/api/admin/pedidos/" + pedido + "/entregador"), dono, """
+                {"entregadorId":%d}""".formatted(idEntregadorA), 200);
+        assertEquals(idEntregadorA, ((Number) JsonPath.read(atribuido, "$.entregadorId")).longValue());
+
+        List<Integer> doA = JsonPath.read(chamar(get("/api/admin/pedidos"), entregadorA, null, 200), "$.itens[*].id");
+        List<Integer> doB = JsonPath.read(chamar(get("/api/admin/pedidos"), entregadorB, null, 200), "$.itens[*].id");
+        assertTrue(doA.contains((int) pedido));
+        assertFalse(doB.contains((int) pedido));
+
+        chamar(patch("/api/admin/pedidos/" + pedido + "/status"), entregadorB, """
+                {"status":"EM_ENTREGA"}""", 403);
+        chamar(patch("/api/admin/pedidos/" + pedido + "/status"), entregadorA, """
+                {"status":"EM_ENTREGA"}""", 200);
+        chamar(patch("/api/admin/pedidos/" + pedido + "/status"), entregadorA, """
+                {"status":"CONCLUIDO"}""", 200);
+        assertEquals("CONCLUIDO", statusDoPedido(cliente.token(), pedido));
+    }
+
+    @Test
+    void funcionarioTrocaAPropriaSenhaEAsSessoesAntigasCaem() throws Exception {
+        String usuario = "estoque" + ThreadLocalRandom.current().nextInt(1_000_000);
+        chamar(post("/api/admin/funcionarios"), dono, """
+                {"nome":"Estoque Teste","cpf":"%s","cargo":"ESTOQUE","usuario":"%s","senha":"estoque123"}"""
+                .formatted(cpfValido(), usuario), 201);
+        String antigo = JsonPath.read(chamar(post("/api/auth/funcionarios/login"), null, """
+                {"usuario":"%s","senha":"estoque123"}""".formatted(usuario), 200), "$.token");
+        chamar(put("/api/admin/me/senha"), antigo, """
+                {"senhaAtual":"errada","novaSenha":"nova12345"}""", 400);
+        String novo = JsonPath.read(chamar(put("/api/admin/me/senha"), antigo, """
+                {"senhaAtual":"estoque123","novaSenha":"nova12345"}""", 200), "$.token");
+        chamar(get("/api/admin/produtos"), antigo, null, 401);
+        chamar(get("/api/admin/produtos"), novo, null, 200);
+        chamar(post("/api/auth/funcionarios/login"), null, """
+                {"usuario":"%s","senha":"nova12345"}""".formatted(usuario), 200);
+        chamar(put("/api/admin/me/senha"), dono, """
+                {"senhaAtual":"admin123","novaSenha":"outra12345"}""", 400);
+    }
+
+    @Test
     void donoTrocaASenhaDoFuncionarioENaoSeDesativa() throws Exception {
         String usuario = "entregador" + ThreadLocalRandom.current().nextInt(1_000_000);
         long funcionario = id(chamar(post("/api/admin/funcionarios"), dono, """
@@ -682,6 +737,21 @@ class RegrasDeNegocioTest {
             h.setAceitaDelivery(true);
             horarios.save(h);
         });
+    }
+
+    private String novoFuncionario(String cargo, String senha) throws Exception {
+        String usuario = cargo.toLowerCase() + ThreadLocalRandom.current().nextInt(1_000_000);
+        chamar(post("/api/admin/funcionarios"), dono, """
+                {"nome":"%s Teste","cpf":"%s","cargo":"%s","usuario":"%s","senha":"%s"}"""
+                .formatted(cargo, cpfValido(), cargo, usuario, senha), 201);
+        return JsonPath.read(chamar(post("/api/auth/funcionarios/login"), null, """
+                {"usuario":"%s","senha":"%s"}""".formatted(usuario, senha), 200), "$.token");
+    }
+
+    private long idDoFuncionario(String token) throws Exception {
+        String payload = token.split("\\.")[1];
+        String json = new String(java.util.Base64.getUrlDecoder().decode(payload), StandardCharsets.UTF_8);
+        return Long.parseLong(JsonPath.read(json, "$.sub"));
     }
 
     private long novoProduto(String preco, int estoque, boolean restrito, boolean oferta, Integer limite) throws Exception {

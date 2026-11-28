@@ -32,6 +32,16 @@
         </label>
 
         <label class="campo">
+          <span>Fornecedor <em>(opcional)</em></span>
+          <select formControlName="fornecedorId">
+            <option [ngValue]="null">Sem fornecedor</option>
+            @for (f of fornecedores(); track f.id) {
+              <option [ngValue]="f.id">{{ f.razaoSocial }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="campo">
           <span>Preço (R$)</span>
           <input type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="preco" placeholder="0,00" [class.erro]="invalido('preco')" />
           @if (invalido('preco')) {

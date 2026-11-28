@@ -1,0 +1,98 @@
+@if (erro()) {
+  <p class="alerta erro" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ erro() }}</p>
+}
+
+<div class="balcao">
+  <section class="cartao produtos-balcao" aria-label="Produtos">
+    <label class="busca">
+      <i class="bi bi-search"></i>
+      <span class="sr-only">Buscar produto</span>
+      <input type="search" placeholder="Buscar produto…" [value]="busca()" (input)="atualizarBusca($event)" />
+    </label>
+    @if (carregando()) {
+      <p class="vazio">Carregando produtos…</p>
+    } @else {
+      <ul class="lista-produtos">
+        @for (p of encontrados(); track p.id) {
+          <li>
+            <button type="button" class="produto-balcao" (click)="adicionar(p)" [attr.aria-label]="'Adicionar ' + p.nome">
+              <span class="nome">{{ p.nome }}@if (p.restritoMaiorIdade) { <span class="selo-mini vermelho">+18</span> }</span>
+              <span class="detalhe">{{ p.preco | currency: 'BRL' }} · {{ p.estoqueQuantidade }} em estoque</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="vazio">Nenhum produto com estoque.</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="cartao venda" aria-label="Venda atual">
+    <h2 class="cartao-titulo">Venda no balcão</h2>
+    @if (!linhas().length) {
+      <p class="vazio">Toque num produto para começar a venda.</p>
+    } @else {
+      <ul class="linhas">
+        @for (l of linhas(); track l.produto.id) {
+          <li>
+            <span class="nome">{{ l.produto.nome }}</span>
+            <div class="qtd-controles">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="mudarQuantidade(l, -1)" [attr.aria-label]="'Tirar 1 de ' + l.produto.nome"><i class="bi bi-dash-lg"></i></button>
+              <span class="qtd-valor">{{ l.quantidade }}</span>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="mudarQuantidade(l, 1)" [attr.aria-label]="'Somar 1 a ' + l.produto.nome"><i class="bi bi-plus-lg"></i></button>
+            </div>
+            <span class="valor">{{ l.produto.preco * l.quantidade | currency: 'BRL' }}</span>
+          </li>
+        }
+      </ul>
+    }
+
+    <label class="campo">
+      <span>CPF do cliente <em>(opcional; obrigatório para oferta especial)</em></span>
+      <input type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" [value]="cpf()" (input)="atualizarCpf($event)" [class.erro]="cpfInvalido()" />
+      @if (cpfInvalido()) {
+        <small>CPF inválido.</small>
+      }
+    </label>
+
+    @if (calculo()?.exigeConferenciaDocumento) {
+      <label class="check documento">
+        <input type="checkbox" [checked]="documentoConferido()" (change)="marcarDocumento($event)" />
+        Conferi o documento com foto do cliente (venda com item +18)
+      </label>
+    }
+
+    <label class="campo">
+      <span>Pagamento</span>
+      <select (change)="escolherForma($event)">
+        @for (f of formas; track f[0]) {
+          <option [value]="f[0]" [selected]="forma() === f[0]">{{ f[1] }}</option>
+        }
+      </select>
+    </label>
+
+    @if (calculo(); as c) {
+      @if (c.problemas.length) {
+        <ul class="problemas" role="alert">
+          @for (p of c.problemas; track $index) {
+            <li><strong>{{ p.regra }}</strong> {{ p.mensagem }}</li>
+          }
+        </ul>
+      }
+      <dl class="totais">
+        <div><dt>Subtotal</dt><dd>{{ c.subtotal | currency: 'BRL' }}</dd></div>
+        @if (c.descontoTotal > 0) {
+          <div><dt>Descontos</dt><dd>− {{ c.descontoTotal | currency: 'BRL' }}</dd></div>
+        }
+        <div class="total"><dt>Total</dt><dd>{{ c.total | currency: 'BRL' }}</dd></div>
+      </dl>
+    }
+
+    <div class="acoes-venda">
+      <button type="button" class="btn btn-ghost" (click)="limpar()" [disabled]="!linhas().length || vendendo()">Limpar</button>
+      <button type="button" class="btn btn-primary" (click)="vender()" [disabled]="!calculo()?.podeFinalizar || calculando() || vendendo() || cpfInvalido()">
+        <i class="bi bi-cash-coin"></i> {{ vendendo() ? 'Registrando…' : 'Finalizar venda' }}
+      </button>
+    </div>
+  </section>
+</div>

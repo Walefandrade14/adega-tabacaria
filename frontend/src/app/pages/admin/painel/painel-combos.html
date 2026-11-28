@@ -1,0 +1,86 @@
+<div class="cartao combos">
+  <div class="topo-combos">
+    <p class="sub">O desconto entra sozinho no carrinho quando o cliente leva todos os itens do combo (RN03).</p>
+    @if (!editando()) {
+      <button type="button" class="btn btn-primary btn-sm" (click)="novo()" [disabled]="carregando() || !produtos().length"><i class="bi bi-plus-lg"></i> Novo combo</button>
+    }
+  </div>
+
+  @if (erro()) {
+    <p class="alerta erro" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ erro() }}</p>
+  }
+
+  @if (editando()) {
+    <form class="form-combo" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <h2 class="cartao-titulo">{{ editando() === 'novo' ? 'Novo combo' : 'Editar combo' }}</h2>
+      <div class="form-grid">
+        <label class="campo inteiro">
+          <span>Nome</span>
+          <input type="text" formControlName="nome" placeholder="Ex.: Kit Gin Tônica" [class.erro]="invalido('nome')" />
+        </label>
+        <label class="campo">
+          <span>Tipo de desconto</span>
+          <select formControlName="tipo">
+            <option value="percentual">Percentual (%)</option>
+            <option value="fixo">Valor fixo (R$)</option>
+          </select>
+        </label>
+        <label class="campo">
+          <span>{{ form.controls.tipo.value === 'percentual' ? 'Desconto (%)' : 'Desconto (R$)' }}</span>
+          <input type="number" min="0.01" step="0.01" formControlName="valor" [class.erro]="invalido('valor')" />
+        </label>
+      </div>
+
+      <div class="itens-combo" formArrayName="itens">
+        <span class="rotulo">Itens do combo</span>
+        @for (linha of itens.controls; track $index; let i = $index) {
+          <div class="linha-item" [formGroupName]="i">
+            <select formControlName="produtoId" [attr.aria-label]="'Produto ' + (i + 1)">
+              <option [ngValue]="null" disabled>Escolha o produto</option>
+              @for (p of produtos(); track p.id) {
+                <option [ngValue]="p.id">{{ p.nome }}</option>
+              }
+            </select>
+            <input type="number" min="1" step="1" formControlName="quantidade" [attr.aria-label]="'Quantidade do produto ' + (i + 1)" />
+            <button type="button" class="btn btn-ghost btn-sm" (click)="removerItem(i)" [disabled]="itens.length === 1" [attr.aria-label]="'Tirar o produto ' + (i + 1)"><i class="bi bi-x-lg"></i></button>
+          </div>
+        }
+        <button type="button" class="btn btn-ghost btn-sm adicionar" (click)="adicionarItem()"><i class="bi bi-plus-lg"></i> Adicionar produto</button>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" formControlName="ativo" />
+        Combo ativo
+      </label>
+
+      <div class="rodape">
+        <button type="button" class="btn btn-ghost" (click)="editando.set(null)">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Salvar combo' }}</button>
+      </div>
+    </form>
+  }
+
+  @if (carregando()) {
+    <p class="carregando">Carregando combos…</p>
+  } @else {
+    <ul class="lista-combos">
+      @for (c of combos(); track c.id) {
+        <li [class.inativo]="!c.ativo">
+          <div class="quem">
+            <strong>{{ c.nome }}</strong>
+            <span>{{ resumoItens(c) }}</span>
+            <span>{{ descricaoDesconto(c) }}@if (!c.ativo) { · desativado }</span>
+          </div>
+          <div class="acoes">
+            <button type="button" class="btn btn-ghost btn-sm" (click)="editar(c)"><i class="bi bi-pencil"></i> Editar</button>
+            <button type="button" class="btn btn-sm" [class.btn-ghost]="c.ativo" [class.btn-outline]="!c.ativo" [disabled]="ocupado() === c.id" (click)="alternarAtivo(c)">
+              {{ c.ativo ? 'Desativar' : 'Ativar' }}
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="vazio">Nenhum combo cadastrado.</li>
+      }
+    </ul>
+  }
+</div>

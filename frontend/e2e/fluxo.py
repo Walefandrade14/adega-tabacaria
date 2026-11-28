@@ -159,6 +159,7 @@ def cliente(navegador, erros):
     expect(pg.locator("[data-status]")).to_have_text(status_esperado)
     expect(pg.locator(".sacola .contador")).to_have_count(0)
     COMPRA["cliente"] = f"Cliente E2E {sufixo}"
+    COMPRA["email"] = email
     pg.goto(BASE + "/pedidos")
     expect(pg.locator(".linha-pedido").first).to_contain_text(status_esperado)
     print(f"cliente: carrinho, retirada, pedido, Pix ({status_esperado}) e Meus pedidos ok")
@@ -184,6 +185,7 @@ def cliente(navegador, erros):
     expect(pg.locator(".aviso-dados")).to_contain_text("Senha trocada")
     pg.reload()
     expect(pg.locator(".dados h2")).to_have_text(f"Cliente E2E {sufixo} Silva")
+    COMPRA["senha"] = "novasenha1"
     print("cliente: editar dados, editar endereço e trocar senha ok")
 
 
@@ -199,7 +201,7 @@ def dono(navegador, erros):
     pg.get_by_role("button", name="Novo produto").click()
     modal = pg.locator("app-produto-formulario")
     modal.locator("input[formcontrolname=nome]").fill(nome)
-    modal.locator("select").select_option(label="Bebidas")
+    modal.locator("select[formcontrolname=categoriaId]").select_option(label="Bebidas")
     modal.locator("input[formcontrolname=preco]").fill("129.90")
     modal.locator("input[formcontrolname=estoqueQuantidade]").fill("6")
     modal.locator("input[formcontrolname=restritoMaiorIdade]").check()
@@ -262,7 +264,134 @@ def dono(navegador, erros):
     vitrine.goto(BASE + "/produtos")
     expect(vitrine.get_by_text(nome)).to_be_visible()
     expect(vitrine.get_by_text("exibindo dados de exemplo")).to_have_count(0)
+    COMPRA["produto"] = nome
     print("dono: login, produto, estoque, edição, categoria, pedidos, resumo, equipe e vitrine ok")
+
+
+def entrar_no_painel(pg, usuario, senha):
+    pg.goto(BASE + "/admin/entrar")
+    pg.fill("input[formcontrolname=usuario]", usuario)
+    pg.fill("input[formcontrolname=senha]", senha)
+    pg.click("button[type=submit]")
+    pg.wait_for_url(BASE + "/admin")
+
+
+def operacao(navegador, erros):
+    pg = contexto(navegador).new_page()
+    pg.on("pageerror", lambda e: erros.append(str(e)))
+    sufixo = uuid.uuid4().hex[:6]
+    entrar_como_dono(pg)
+
+    pg.get_by_role("tab", name="Fornecedores").click()
+    fornecedores = pg.locator("app-painel-fornecedores")
+    razao = f"Distribuidora E2E {sufixo}"
+    fornecedores.locator("input[formcontrolname=razaoSocial]").fill(razao)
+    fornecedores.locator("input[formcontrolname=cnpj]").press_sequentially("".join(str(random.randint(0, 9)) for _ in range(14)))
+    fornecedores.get_by_role("button", name="Cadastrar fornecedor").click()
+    expect(fornecedores.locator(".lista-fornecedores li", has_text=razao)).to_be_visible()
+
+    pg.get_by_role("tab", name="Produtos").click()
+    linha = pg.locator(".tabela tbody tr", has_text=COMPRA["produto"])
+    linha.get_by_role("button", name="Editar").click()
+    modal = pg.locator("app-produto-formulario")
+    modal.locator("select[formcontrolname=fornecedorId]").select_option(label=razao)
+    modal.get_by_role("button", name="Salvar alterações").click()
+    expect(modal).to_have_count(0)
+    linha.get_by_role("button", name="Editar").click()
+    expect(modal.locator("select[formcontrolname=fornecedorId] option:checked")).to_have_text(razao)
+    modal.get_by_role("button", name="Fechar").click()
+
+    pg.get_by_role("tab", name="Combos").click()
+    combos = pg.locator("app-painel-combos")
+    combo = f"Kit E2E {sufixo}"
+    combos.get_by_role("button", name="Novo combo").click()
+    combos.locator("input[formcontrolname=nome]").fill(combo)
+    combos.locator("input[formcontrolname=valor]").fill("10")
+    combos.locator("select[formcontrolname=produtoId]").first.select_option(label=COMPRA["produto"])
+    combos.locator("select[formcontrolname=produtoId]").nth(1).select_option(index=1)
+    combos.get_by_role("button", name="Salvar combo").click()
+    item = combos.locator(".lista-combos li", has_text=combo)
+    expect(item).to_contain_text("10")
+    item.get_by_role("button", name="Desativar").click()
+    expect(item).to_contain_text("desativado")
+
+    pg.get_by_role("tab", name="Equipe").click()
+    equipe = pg.locator("app-painel-equipe")
+    usuario = f"entrega{sufixo}"
+    equipe.locator("input[formcontrolname=nome]").fill(f"Entregador E2E {sufixo}")
+    equipe.locator("input[formcontrolname=cpf]").press_sequentially(cpf_valido())
+    equipe.locator("input[formcontrolname=usuario]").fill(usuario)
+    equipe.locator("input[formcontrolname=senha]").fill("moto1234")
+    equipe.locator("select[formcontrolname=cargo]").select_option("ENTREGADOR")
+    equipe.get_by_role("button", name="Cadastrar funcionário").click()
+    expect(equipe.locator(".lista-equipe li", has_text=usuario)).to_contain_text("Entregador")
+    print("dono: fornecedor no produto, combo e entregador ok")
+
+    cli = contexto(navegador).new_page()
+    cli.on("pageerror", lambda e: erros.append(str(e)))
+    cli.goto(BASE + "/entrar")
+    cli.fill("input[formcontrolname=email]", COMPRA["email"])
+    cli.fill("input[formcontrolname=senha]", COMPRA["senha"])
+    cli.click("button[type=submit]")
+    cli.wait_for_url("**/minha-conta")
+    cli.goto(BASE + "/produtos")
+    card = cli.locator("app-produto-card", has_text=COMPRA["produto"])
+    card.get_by_role("button", name="Adicionar").click()
+    expect(cli.locator(".sacola .contador")).to_have_text("1")
+    cli.locator("a.sacola").click()
+    cli.wait_for_url("**/carrinho")
+    cli.locator(".entrega .opcao", has_text="Entrega").click()
+    finalizar = cli.get_by_role("button", name="Ir para o pagamento")
+    expect(finalizar).to_be_enabled(timeout=15000)
+    finalizar.click()
+    cli.wait_for_url(re.compile(r".*/pedidos/\d+$"))
+    pedido_id = re.search(r"/pedidos/(\d+)$", cli.url).group(1)
+    cli.locator(".formas .opcao", has_text="Dinheiro").click()
+    cli.get_by_role("button", name=re.compile(r"^Pagar")).click()
+    expect(cli.locator("[data-status]")).to_have_text("Pago")
+    print(f"cliente: pedido de entrega #{pedido_id} pago em dinheiro ok")
+
+    pg.get_by_role("tab", name="Pedidos").click()
+    pg.get_by_role("button", name="Atualizar").click()
+    pedido = pg.locator(".tabela tbody tr").filter(has=pg.locator("strong", has_text=re.compile(rf"^#{pedido_id}$")))
+    expect(pedido.locator("[data-status]")).to_have_text("Pago")
+    pedido.locator("select[data-entregador]").select_option(label=f"Entregador E2E {sufixo}")
+    expect(pg.locator(".toast")).to_contain_text(f"Entregador E2E {sufixo}")
+    pedido.get_by_role("button", name="Em separação").click()
+    expect(pedido.locator("[data-status]")).to_have_text("Em separação")
+
+    moto = contexto(navegador).new_page()
+    moto.on("pageerror", lambda e: erros.append(str(e)))
+    entrar_no_painel(moto, usuario, "moto1234")
+    expect(moto.get_by_role("tab", name="Minhas entregas")).to_be_visible()
+    expect(moto.get_by_role("tab", name="Produtos")).to_have_count(0)
+    entrega = moto.locator(".tabela tbody tr").filter(has=moto.locator("strong", has_text=re.compile(rf"^#{pedido_id}$")))
+    expect(entrega).to_contain_text("Praça da Sé")
+    expect(moto.locator("select[data-entregador]")).to_have_count(0)
+    entrega.get_by_role("button", name="Saiu para entrega").click()
+    expect(entrega.locator("[data-status]")).to_have_text("Saiu para entrega")
+    entrega.get_by_role("button", name="Concluído").click()
+    expect(moto.locator(".toast")).to_contain_text("Concluído")
+    moto.get_by_role("button", name="Minha senha").click()
+    janela = moto.locator("app-painel-senha")
+    janela.locator("input[formcontrolname=senhaAtual]").fill("moto1234")
+    janela.locator("input[formcontrolname=novaSenha]").fill("moto5678")
+    janela.locator("input[formcontrolname=confirmacao]").fill("moto5678")
+    janela.get_by_role("button", name="Trocar senha").click()
+    expect(moto.locator(".toast")).to_contain_text("Senha trocada")
+    moto.reload()
+    expect(moto.get_by_role("tab", name="Minhas entregas")).to_be_visible()
+    print("entregador: só vê a entrega dele, leva, conclui e troca a própria senha ok")
+
+    pg.get_by_role("tab", name="Balcão").click()
+    balcao = pg.locator("app-painel-balcao")
+    balcao.locator(".produto-balcao").filter(has_not=pg.locator(".selo-mini")).first.click()
+    expect(balcao.locator(".linhas li")).to_have_count(1)
+    expect(balcao.locator(".totais .total")).to_be_visible()
+    balcao.get_by_role("button", name="Finalizar venda").click()
+    expect(pg.locator(".toast")).to_contain_text("concluída")
+    expect(balcao.locator(".linhas li")).to_have_count(0)
+    print("balcão: venda em dinheiro sem cadastro ok")
 
 
 def cadastro_sem_cpf(navegador, erros):
@@ -323,6 +452,7 @@ def main():
             abrir_loja(navegador, erros)
             cliente(navegador, erros)
             dono(navegador, erros)
+            operacao(navegador, erros)
             cadastro_sem_cpf(navegador, erros)
             tratamento_de_erros(navegador, erros)
         except Exception as e:

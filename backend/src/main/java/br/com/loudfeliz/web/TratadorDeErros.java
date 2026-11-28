@@ -112,7 +112,8 @@ public class TratadorDeErros {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail acessoNegado(AccessDeniedException e) {
-        return problema(HttpStatus.FORBIDDEN, "Acesso negado", "Seu perfil não tem acesso a este recurso.");
+        String detalhe = e.getMessage() == null || e.getMessage().equals("Access Denied") ? "Seu perfil não tem acesso a este recurso." : e.getMessage();
+        return problema(HttpStatus.FORBIDDEN, "Acesso negado", detalhe);
     }
 
     @ExceptionHandler(Exception.class)

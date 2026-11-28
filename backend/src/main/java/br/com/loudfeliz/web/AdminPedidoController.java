@@ -3,6 +3,8 @@ package br.com.loudfeliz.web;
 import br.com.loudfeliz.dominio.StatusPedido;
 import br.com.loudfeliz.dto.CalculoResponse;
 import br.com.loudfeliz.dto.CancelamentoRequest;
+import br.com.loudfeliz.dto.EntregadorRequest;
+import br.com.loudfeliz.dto.FuncionarioResponse;
 import br.com.loudfeliz.dto.PagamentoRequest;
 import br.com.loudfeliz.dto.PagamentoResponse;
 import br.com.loudfeliz.dto.PaginaResponse;
@@ -10,6 +12,7 @@ import br.com.loudfeliz.dto.PedidoResponse;
 import br.com.loudfeliz.dto.StatusRequest;
 import br.com.loudfeliz.dto.VendaBalcaoRequest;
 import br.com.loudfeliz.dto.VerificacaoBalcaoRequest;
+import br.com.loudfeliz.servico.FuncionarioServico;
 import br.com.loudfeliz.servico.PagamentoServico;
 import br.com.loudfeliz.servico.PedidoServico;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,17 +41,31 @@ public class AdminPedidoController {
 
     private final PedidoServico pedidos;
     private final PagamentoServico pagamentos;
+    private final FuncionarioServico funcionarios;
 
-    public AdminPedidoController(PedidoServico pedidos, PagamentoServico pagamentos) {
+    public AdminPedidoController(PedidoServico pedidos, PagamentoServico pagamentos, FuncionarioServico funcionarios) {
         this.pedidos = pedidos;
         this.pagamentos = pagamentos;
+        this.funcionarios = funcionarios;
     }
 
-    @Operation(summary = "Lista pedidos do mais novo para o mais antigo, por página. Repita status para filtrar por vários")
+    @Operation(summary = "Lista pedidos do mais novo para o mais antigo, por página. Repita status para filtrar por vários. O entregador vê só as entregas dele")
     @GetMapping("/pedidos")
-    public PaginaResponse<PedidoResponse> listar(@RequestParam(required = false) List<StatusPedido> status,
+    public PaginaResponse<PedidoResponse> listar(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) List<StatusPedido> status,
             @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "20") int tamanho) {
-        return pedidos.listar(status, pagina, tamanho);
+        return pedidos.listar(Usuario.id(jwt), status, pagina, tamanho);
+    }
+
+    @Operation(summary = "Entregadores ativos, para atribuir as entregas")
+    @GetMapping("/entregadores")
+    public List<FuncionarioResponse> entregadores() {
+        return funcionarios.listarEntregadores();
+    }
+
+    @Operation(summary = "Atribui (ou tira, com entregadorId nulo) o entregador de um pedido de entrega")
+    @PatchMapping("/pedidos/{id}/entregador")
+    public PedidoResponse atribuirEntregador(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @RequestBody EntregadorRequest requisicao) {
+        return pedidos.atribuirEntregador(Usuario.id(jwt), id, requisicao.entregadorId());
     }
 
     @GetMapping("/pedidos/{id}")

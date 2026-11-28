@@ -9,20 +9,22 @@ import { mensagemDeErro } from '../../../core/erro-api';
 import { imagemDoProduto } from '../../../core/imagem-produto';
 import { Perfil } from '../../../core/models/auth';
 import { Categoria } from '../../../core/models/categoria';
+import { Funcionario } from '../../../core/models/loja';
 import { COR_STATUS, Pedido, STATUS_PEDIDO, StatusPedido, TipoEntrega, proximoStatus } from '../../../core/models/pedido';
 import { Relatorio } from '../../../core/models/relatorio';
 import { Produto } from '../../../core/models/produto';
 import { AdminService, paraCadastro } from '../../../core/services/admin.service';
 import { PedidoService } from '../../../core/services/pedido.service';
+import { PainelBalcao } from './painel-balcao';
+import { PainelCombos } from './painel-combos';
 import { PainelEquipe } from './painel-equipe';
+import { PainelFornecedores } from './painel-fornecedores';
 import { PainelLoja } from './painel-loja';
+import { PainelSenha } from './painel-senha';
 import { ProdutoFormulario } from './produto-formulario';
 
-
-
-
 type FiltroPedidos = 'andamento' | 'todos' | StatusPedido;
-type Aba = 'produtos' | 'categorias' | 'pedidos' | 'resumo' | 'equipe' | 'loja';
+type Aba = 'produtos' | 'categorias' | 'pedidos' | 'balcao' | 'fornecedores' | 'combos' | 'resumo' | 'equipe' | 'loja';
 
 const FINALIZADOS: StatusPedido[] = ['CONCLUIDO', 'CANCELADO'];
 const EM_ANDAMENTO: StatusPedido[] = ['ABERTO', 'AGUARDANDO_PAGAMENTO', 'PAGO', 'EM_SEPARACAO', 'EM_ENTREGA'];
@@ -40,6 +42,14 @@ function dataIso(data: Date): string {
   return `${data.getFullYear()}-${mes}-${dia}`;
 }
 
+const TITULOS: Record<Perfil, string> = {
+  DONO: 'Cadastro',
+  ESTOQUE: 'Cadastro',
+  CAIXA: 'Atendimento',
+  ENTREGADOR: 'Entregas',
+  CLIENTE: 'Pedidos'
+};
+
 const CARGOS: Record<Perfil, string> = {
   DONO: 'Dono',
   CAIXA: 'Caixa',
@@ -50,7 +60,7 @@ const CARGOS: Record<Perfil, string> = {
 
 @Component({
   selector: 'app-painel',
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, ProdutoFormulario, PainelEquipe, PainelLoja],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, ProdutoFormulario, PainelEquipe, PainelLoja, PainelFornecedores, PainelCombos, PainelBalcao, PainelSenha],
   templateUrl: './painel.html',
   styleUrl: './painel.css'
 })
@@ -61,12 +71,16 @@ export class Painel {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private timerAviso?: ReturnType<typeof setTimeout>;
-  
-    readonly sessao = this.auth.sessao;
-  readonly cargo = computed(() => CARGOS[this.sessao()?.perfil ?? 'DONO']);
-  readonly gerenciaCatalogo = computed(() => ['DONO', 'ESTOQUE'].includes(this.sessao()?.perfil ?? ''));
 
-  readonly dono = computed(() => this.sessao()?.perfil === 'DONO');
+  readonly sessao = this.auth.sessao;
+  readonly perfil = computed<Perfil>(() => this.sessao()?.perfil ?? 'DONO');
+  readonly cargo = computed(() => CARGOS[this.perfil()]);
+  readonly titulo = computed(() => TITULOS[this.perfil()]);
+  readonly gerenciaCatalogo = computed(() => ['DONO', 'ESTOQUE'].includes(this.perfil()));
+  readonly vendeNoBalcao = computed(() => ['DONO', 'CAIXA'].includes(this.perfil()));
+  readonly dono = computed(() => this.perfil() === 'DONO');
+  readonly entregador = computed(() => this.perfil() === 'ENTREGADOR');
+  readonly trocandoSenha = signal(false);
   readonly aba = signal<Aba>('produtos');
   readonly produtos = signal<Produto[]>([]);
   readonly categorias = signal<Categoria[]>([]);
@@ -127,6 +141,8 @@ export class Painel {
   readonly rotuloStatus = STATUS_PEDIDO;
   readonly corStatus = COR_STATUS;
   readonly opcoesStatus = Object.entries(STATUS_PEDIDO) as [StatusPedido, string][];
+  readonly entregadores = signal<Funcionario[]>([]);
+  private entregadoresCarregados = false;
 
   readonly paginaPedidos = signal(0);
   readonly totalPedidos = signal(0);
@@ -147,7 +163,7 @@ export class Painel {
     return alvo === 'novo' ? null : alvo;
   });
 
-    constructor() {
+  constructor() {
     if (this.gerenciaCatalogo()) {
       this.carregar();
     } else {
@@ -294,6 +310,46 @@ export class Painel {
   abrirPedidos(): void {
     this.aba.set('pedidos');
     if (!this.pedidosCarregados()) this.carregarPedidos();
+    if (!this.entregador() && !this.entregadoresCarregados) {
+      this.entregadoresCarregados = true;
+      this.admin.entregadores().subscribe({
+        next: lista => this.entregadores.set(lista),
+        error: () => (this.entregadoresCarregados = false)
+      });
+    }
+  }
+
+  podeAtribuir(p: Pedido): boolean {
+    return !this.entregador() && p.tipoEntrega === 'DELIVERY' && !this.finalizado(p);
+  }
+
+  atribuirEntregador(p: Pedido, evento: Event): void {
+    const campo = evento.target as HTMLSelectElement;
+    const entregadorId = campo.value ? Number(campo.value) : null;
+    if (this.ocupadoPedido()) {
+      campo.value = p.entregadorId ? String(p.entregadorId) : '';
+      return;
+    }
+    this.ocupadoPedido.set(p.id);
+    this.erroPedidos.set(null);
+    this.admin
+      .atribuirEntregador(p.id, entregadorId)
+      .pipe(finalize(() => this.ocupadoPedido.set(null)))
+      .subscribe({
+        next: atualizado => {
+          this.substituirPedido(atualizado);
+          this.mostrarAviso(atualizado.entregadorNome ? `Pedido #${p.id} com ${atualizado.entregadorNome}.` : `Pedido #${p.id} sem entregador.`);
+        },
+        error: e => {
+          campo.value = p.entregadorId ? String(p.entregadorId) : '';
+          this.erroPedidos.set(mensagemDeErro(e));
+        }
+      });
+  }
+
+  aoTrocarSenha(): void {
+    this.trocandoSenha.set(false);
+    this.mostrarAviso('Senha trocada. As outras sessões foram encerradas.');
   }
 
   carregarPedidos(pagina = this.paginaPedidos()): void {
@@ -333,7 +389,7 @@ export class Painel {
   }
 
   pixPendente(p: Pedido): number | null {
-    if (p.status !== 'AGUARDANDO_PAGAMENTO') return null;
+    if (p.status !== 'AGUARDANDO_PAGAMENTO' || this.entregador()) return null;
     return p.pagamentos.find(pg => pg.forma === 'PIX' && pg.status === 'PENDENTE')?.id ?? null;
   }
 
@@ -394,7 +450,8 @@ export class Painel {
   }
 
   proximo(p: Pedido): StatusPedido | null {
-    return proximoStatus(p);
+    const novo = proximoStatus(p);
+    return this.entregador() && novo === 'EM_SEPARACAO' ? null : novo;
   }
 
   finalizado(p: Pedido): boolean {
@@ -406,7 +463,7 @@ export class Painel {
   }
 
   avancarPedido(p: Pedido): void {
-    const novo = proximoStatus(p);
+    const novo = this.proximo(p);
     if (!novo || this.ocupadoPedido()) return;
     this.ocupadoPedido.set(p.id);
     this.erroPedidos.set(null);

@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { mensagemDeErro } from '../../../core/erro-api';
 import { Categoria } from '../../../core/models/categoria';
+import { Fornecedor } from '../../../core/models/loja';
 import { Produto, ProdutoCadastro } from '../../../core/models/produto';
 import { AdminService } from '../../../core/services/admin.service';
 
@@ -29,10 +30,12 @@ export class ProdutoFormulario implements OnInit {
   readonly salvando = signal(false);
   readonly tentou = signal(false);
   readonly erro = signal<string | null>(null);
+  readonly fornecedores = signal<Fornecedor[]>([]);
 
   readonly form = this.fb.group({
     nome: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(160)]),
     categoriaId: this.fb.control<number | null>(null, Validators.required),
+    fornecedorId: this.fb.control<number | null>(null),
     preco: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
     estoqueQuantidade: this.fb.control<number | null>(0, [Validators.required, Validators.min(0)]),
     descricao: this.fb.nonNullable.control(''),
@@ -45,6 +48,7 @@ export class ProdutoFormulario implements OnInit {
 
   constructor() {
     afterNextRender(() => this.primeiro()?.nativeElement.focus());
+    this.admin.fornecedores().subscribe({ next: lista => this.fornecedores.set(lista), error: () => {} });
   }
 
   ngOnInit(): void {
@@ -53,6 +57,7 @@ export class ProdutoFormulario implements OnInit {
       this.form.setValue({
         nome: p.nome,
         categoriaId: p.categoria.id,
+        fornecedorId: p.fornecedorId ?? null,
         preco: p.preco,
         estoqueQuantidade: p.estoqueQuantidade,
         descricao: p.descricao ?? '',
@@ -85,7 +90,7 @@ export class ProdutoFormulario implements OnInit {
       preco: Number(v.preco),
       estoqueQuantidade: Number(v.estoqueQuantidade),
       categoriaId: Number(v.categoriaId),
-      fornecedorId: this.produto()?.fornecedorId ?? null,
+      fornecedorId: v.fornecedorId ? Number(v.fornecedorId) : null,
       restritoMaiorIdade: v.restritoMaiorIdade,
       ofertaEspecial: v.ofertaEspecial,
       limiteDiarioOferta: v.ofertaEspecial && v.limiteDiarioOferta ? Number(v.limiteDiarioOferta) : null,

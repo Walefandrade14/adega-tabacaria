@@ -1,0 +1,45 @@
+<div class="fundo" (click)="fechar.emit()">
+  <form class="janela" role="dialog" aria-modal="true" aria-labelledby="titulo-senha" [formGroup]="form" (ngSubmit)="salvar()" (click)="$event.stopPropagation()" novalidate>
+    <header>
+      <h2 id="titulo-senha" class="gothic">Minha senha</h2>
+      <button type="button" class="fechar" (click)="fechar.emit()" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+    </header>
+
+    <div class="conteudo">
+      @if (erro()) {
+        <p class="alerta erro" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ erro() }}</p>
+      }
+
+      <label class="campo">
+        <span>Senha atual</span>
+        <input #primeiro type="password" autocomplete="current-password" formControlName="senhaAtual" [class.erro]="invalido('senhaAtual')" />
+        @if (invalido('senhaAtual')) {
+          <small>Informe a senha atual.</small>
+        }
+      </label>
+
+      <label class="campo">
+        <span>Nova senha</span>
+        <input type="password" autocomplete="new-password" formControlName="novaSenha" [class.erro]="invalido('novaSenha')" />
+        @if (invalido('novaSenha')) {
+          <small>Use de 6 a 72 caracteres.</small>
+        }
+      </label>
+
+      <label class="campo">
+        <span>Repita a nova senha</span>
+        <input type="password" autocomplete="new-password" formControlName="confirmacao" [class.erro]="invalido('confirmacao')" />
+        @if (invalido('confirmacao')) {
+          <small>As senhas não são iguais.</small>
+        }
+      </label>
+
+      <p class="nota">Ao trocar, as sessões abertas em outros aparelhos são encerradas.</p>
+    </div>
+
+    <footer>
+      <button type="button" class="btn btn-ghost" (click)="fechar.emit()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Trocar senha' }}</button>
+    </footer>
+  </form>
+</div>

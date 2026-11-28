@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Categoria } from '../models/categoria';
-import { Configuracao, Funcionario, FuncionarioCadastro, Horario, TaxaEntrega, TaxaEntregaCadastro } from '../models/loja';
+import { Combo, ComboCadastro, Configuracao, Fornecedor, FornecedorCadastro, Funcionario, FuncionarioCadastro, Horario, TaxaEntrega, TaxaEntregaCadastro, VendaBalcao } from '../models/loja';
+import { Calculo, Pedido } from '../models/pedido';
 import { Produto, ProdutoCadastro } from '../models/produto';
 import { Relatorio } from '../models/relatorio';
 
@@ -98,6 +99,58 @@ export class AdminService {
 
   atualizarConfiguracao(chave: string, valor: string): Observable<Configuracao> {
     return this.http.put<Configuracao>(`${this.api}/configuracoes/${chave}`, { valor });
+  }
+
+  fornecedores(): Observable<Fornecedor[]> {
+    return this.http.get<Fornecedor[]>(`${this.api}/fornecedores`);
+  }
+
+  criarFornecedor(fornecedor: FornecedorCadastro): Observable<Fornecedor> {
+    return this.http.post<Fornecedor>(`${this.api}/fornecedores`, fornecedor);
+  }
+
+  atualizarFornecedor(id: number, fornecedor: FornecedorCadastro): Observable<Fornecedor> {
+    return this.http.put<Fornecedor>(`${this.api}/fornecedores/${id}`, fornecedor);
+  }
+
+  removerFornecedor(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.api}/fornecedores/${id}`);
+  }
+
+  combos(): Observable<Combo[]> {
+    return this.http.get<Combo[]>(`${this.api}/combos`);
+  }
+
+  criarCombo(combo: ComboCadastro): Observable<Combo> {
+    return this.http.post<Combo>(`${this.api}/combos`, combo);
+  }
+
+  atualizarCombo(id: number, combo: ComboCadastro): Observable<Combo> {
+    return this.http.put<Combo>(`${this.api}/combos/${id}`, combo);
+  }
+
+  desativarCombo(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.api}/combos/${id}`);
+  }
+
+  catalogo(): Observable<Produto[]> {
+    return this.http.get<Produto[]>(`${environment.apiUrl}/produtos`);
+  }
+
+  verificarBalcao(venda: Omit<VendaBalcao, 'formaPagamento'>): Observable<Calculo> {
+    return this.http.post<Calculo>(`${this.api}/pdv/verificar`, venda);
+  }
+
+  venderNoBalcao(venda: VendaBalcao): Observable<Pedido> {
+    return this.http.post<Pedido>(`${this.api}/pdv/vendas`, venda);
+  }
+
+  entregadores(): Observable<Funcionario[]> {
+    return this.http.get<Funcionario[]>(`${this.api}/entregadores`);
+  }
+
+  atribuirEntregador(pedidoId: number, entregadorId: number | null): Observable<Pedido> {
+    return this.http.patch<Pedido>(`${this.api}/pedidos/${pedidoId}/entregador`, { entregadorId });
   }
 }
 

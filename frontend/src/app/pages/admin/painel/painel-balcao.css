@@ -1,0 +1,177 @@
+.balcao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.busca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 6px;
+  background: var(--bg-2);
+}
+
+.busca input {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.lista-produtos,
+.linhas,
+.problemas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-produtos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.produto-balcao {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid rgba(201, 161, 94, 0.2);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.produto-balcao:hover {
+  border-color: var(--gold);
+}
+
+.produto-balcao .nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.detalhe {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.vazio {
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.linhas li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(201, 161, 94, 0.12);
+  font-size: 14px;
+}
+
+.qtd-controles {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qtd-valor {
+  min-width: 24px;
+  text-align: center;
+}
+
+.valor {
+  min-width: 80px;
+  text-align: right;
+}
+
+.documento {
+  padding: 10px 12px;
+  border: 1px solid rgba(224, 20, 27, 0.5);
+  border-radius: 6px;
+}
+
+.problemas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid rgba(224, 20, 27, 0.4);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.problemas strong {
+  color: #ff6b6f;
+}
+
+.totais {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.totais div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.totais dt {
+  color: var(--muted);
+}
+
+.totais dd {
+  margin: 0;
+}
+
+.totais .total {
+  padding-top: 6px;
+  border-top: 1px solid var(--gold-line);
+  font-size: 18px;
+}
+
+.totais .total dt {
+  color: var(--text);
+}
+
+.acoes-venda {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.erro {
+  border-color: var(--red) !important;
+}
+
+@media (max-width: 860px) {
+  .balcao {
+    grid-template-columns: 1fr;
+  }
+}

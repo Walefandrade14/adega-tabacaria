@@ -2,10 +2,13 @@
   <div class="container barra">
     <div>
       <span class="eyebrow">Painel da loja</span>
-            <h1 class="gothic">{{ gerenciaCatalogo() ? 'Cadastro' : 'Pedidos' }}</h1>
+      <h1 class="gothic">{{ titulo() }}</h1>
     </div>
     <div class="usuario">
       <span class="quem"><i class="bi bi-person-circle"></i> {{ sessao()?.nome }} <span class="selo-mini">{{ cargo() }}</span></span>
+      @if (!dono()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="trocandoSenha.set(true)"><i class="bi bi-key"></i> Minha senha</button>
+      }
       <button type="button" class="btn btn-ghost btn-sm" (click)="sair()"><i class="bi bi-box-arrow-right"></i> Sair</button>
     </div>
   </div>
@@ -19,7 +22,7 @@
     </p>
   }
 
-    @if (gerenciaCatalogo()) {
+  @if (gerenciaCatalogo()) {
     <div class="numeros">
       <div class="numero"><strong>{{ resumo().ativos }}</strong><span>Produtos ativos</span></div>
       <div class="numero" [class.alerta-num]="resumo().semEstoque"><strong>{{ resumo().semEstoque }}</strong><span>Sem estoque</span></div>
@@ -38,12 +41,25 @@
       </button>
     }
     <button type="button" role="tab" [class.ativa]="aba() === 'pedidos'" [attr.aria-selected]="aba() === 'pedidos'" (click)="abrirPedidos()">
-      <i class="bi bi-receipt"></i> Pedidos
+      <i class="bi" [class.bi-receipt]="!entregador()" [class.bi-bicycle]="entregador()"></i> {{ entregador() ? 'Minhas entregas' : 'Pedidos' }}
       @if (pedidosEmAndamento() !== null) {
         <span class="qtd">{{ pedidosEmAndamento() }}</span>
       }
     </button>
+    @if (vendeNoBalcao()) {
+      <button type="button" role="tab" [class.ativa]="aba() === 'balcao'" [attr.aria-selected]="aba() === 'balcao'" (click)="aba.set('balcao')">
+        <i class="bi bi-cash-coin"></i> Balcão
+      </button>
+    }
+    @if (gerenciaCatalogo()) {
+      <button type="button" role="tab" [class.ativa]="aba() === 'fornecedores'" [attr.aria-selected]="aba() === 'fornecedores'" (click)="aba.set('fornecedores')">
+        <i class="bi bi-truck"></i> Fornecedores
+      </button>
+    }
     @if (dono()) {
+      <button type="button" role="tab" [class.ativa]="aba() === 'combos'" [attr.aria-selected]="aba() === 'combos'" (click)="aba.set('combos')">
+        <i class="bi bi-collection"></i> Combos
+      </button>
       <button type="button" role="tab" [class.ativa]="aba() === 'resumo'" [attr.aria-selected]="aba() === 'resumo'" (click)="abrirResumo()">
         <i class="bi bi-graph-up"></i> Resumo
       </button>
@@ -213,6 +229,10 @@
         </button>
       </div>
 
+      @if (entregador()) {
+        <p class="dica-entregas"><i class="bi bi-info-circle"></i> Aqui aparecem só as entregas que a loja passou para você.</p>
+      }
+
       @if (erroPedidos()) {
         <p class="alerta erro" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ erroPedidos() }}</p>
       }
@@ -245,7 +265,19 @@
                   <td>
                     {{ p.clienteNome ?? 'Balcão' }}
                     @if (p.tipoEntrega === 'DELIVERY' && p.enderecoEntrega) {
-                      <div class="meta"><span>{{ p.enderecoEntrega.bairro }}</span></div>
+                      <div class="meta">
+                        <span>{{ entregador() ? p.enderecoEntrega.logradouro + ', ' + p.enderecoEntrega.numero + ' · ' : '' }}{{ p.enderecoEntrega.bairro }}</span>
+                      </div>
+                    }
+                    @if (podeAtribuir(p)) {
+                      <select class="entregador" [attr.aria-label]="'Entregador do pedido #' + p.id" (change)="atribuirEntregador(p, $event)" [disabled]="ocupadoPedido() === p.id" data-entregador>
+                        <option value="" [selected]="!p.entregadorId">Sem entregador</option>
+                        @for (f of entregadores(); track f.id) {
+                          <option [value]="f.id" [selected]="p.entregadorId === f.id">{{ f.nome }}</option>
+                        }
+                      </select>
+                    } @else if (p.entregadorNome && !entregador()) {
+                      <div class="meta"><span><i class="bi bi-bicycle"></i> {{ p.entregadorNome }}</span></div>
                     }
                     @if (p.conferirDocumento && !finalizado(p)) {
                       <div class="meta"><span class="selo-mini vermelho" data-conferir-documento><i class="bi bi-person-vcard"></i> +18 · conferir documento</span></div>
@@ -305,6 +337,12 @@
         }
       }
     </div>
+  } @else if (aba() === 'balcao') {
+    <app-painel-balcao (aviso)="mostrarAviso($event)" />
+  } @else if (aba() === 'fornecedores') {
+    <app-painel-fornecedores (aviso)="mostrarAviso($event)" />
+  } @else if (aba() === 'combos') {
+    <app-painel-combos (aviso)="mostrarAviso($event)" />
   } @else if (aba() === 'equipe') {
     <app-painel-equipe (aviso)="mostrarAviso($event)" />
   } @else if (aba() === 'loja') {
@@ -426,4 +464,8 @@
     [categorias]="categorias()"
     (salvo)="aoSalvarProduto($event)"
     (fechar)="editando.set(null)" />
+}
+
+@if (trocandoSenha()) {
+  <app-painel-senha (trocada)="aoTrocarSenha()" (fechar)="trocandoSenha.set(false)" />
 }

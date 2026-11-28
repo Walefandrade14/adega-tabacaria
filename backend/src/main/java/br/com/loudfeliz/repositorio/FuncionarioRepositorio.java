@@ -1,5 +1,6 @@
 package br.com.loudfeliz.repositorio;
 
+import br.com.loudfeliz.dominio.Cargo;
 import br.com.loudfeliz.dominio.Funcionario;
 import java.util.List;
 import java.util.Optional;
@@ -16,4 +17,6 @@ public interface FuncionarioRepositorio extends JpaRepository<Funcionario, Long>
     List<Funcionario> findAllByOrderByNomeAsc();
 
     Optional<Funcionario> findByCpf(String cpf);
+
+    List<Funcionario> findByCargoAndAtivoTrueOrderByNomeAsc(Cargo cargo);
 }

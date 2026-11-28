@@ -89,6 +89,6 @@ public class AutenticacaoServico {
             throw new CredenciaisInvalidasException("Usuário ou senha incorretos.");
         }
         tentativas.sucesso(conta);
-        return tokens.gerar(funcionario.getId(), funcionario.getNome(), "funcionario", funcionario.getCargo().name());
+        return tokens.gerar(funcionario.getId(), funcionario.getNome(), "funcionario", funcionario.getCargo().name(), funcionario.getSenhaAlteradaEm());
     }
 }

@@ -85,6 +85,8 @@ export interface Pedido {
   clienteId: number | null;
   clienteNome: string | null;
   funcionarioResponsavel: string | null;
+  entregadorId: number | null;
+  entregadorNome: string | null;
   enderecoEntrega: Endereco | null;
   itens: ItemPedido[];
   subtotal: number;

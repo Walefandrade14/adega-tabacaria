@@ -54,7 +54,7 @@ Telas do site:
 | `/pedidos` | Cliente | Meus pedidos com o status de cada um |
 | `/pedidos/:id` | Cliente | Andamento, pagamento (cartão, Pix com código copia e cola, dinheiro) e cancelamento |
 | `/admin/entrar` | Funcionário | Login da equipe (link "Área do funcionário" no rodapé) |
-| `/admin` | Dono / estoque | Cadastro de produtos, ajuste rápido de estoque, ativar/desativar, categorias, pedidos paginados (confirmar Pix, avançar status, cancelar com estorno) e, para o Dono, o Resumo de vendas, a aba Equipe (cadastrar funcionário, trocar senha, desativar) e a aba Loja (horário de funcionamento, bairros e taxas de entrega, pedido mínimo, limite de oferta, expiração do pedido e alerta de estoque) |
+| `/admin` | Equipe | Abas conforme o cargo. **Dono**: tudo abaixo, mais Resumo de vendas, Combos, Equipe (cadastrar funcionário, trocar senha, desativar) e Loja (horário, bairros e taxas, pedido mínimo, limite de oferta, expiração do pedido e alerta de estoque). **Estoque**: produtos (com fornecedor), ajuste de estoque, categorias e Fornecedores. **Caixa**: pedidos e Balcão (PDV com CPF opcional, conferência de documento no +18 e forma de pagamento). **Entregador**: só as entregas que a loja passou para ele. Nos pedidos de entrega a loja escolhe o entregador; todo funcionário (menos o Dono, que troca pela aba Equipe) troca a própria senha em "Minha senha" |
 
 Fluxo de compra: o botão **Adicionar** do card põe o produto no carrinho (guardado no navegador). No carrinho o cliente escolhe entrega ou retirada, a API simula o pedido a cada mudança e o botão só libera quando nenhuma regra bloqueia. Depois de criar o pedido ele paga na tela do pedido; no Pix, "Já paguei" simula a confirmação do banco. No painel, a aba **Pedidos** leva o pedido de Pago → Em separação → Saiu para entrega (ou direto para Concluído na retirada) → Concluído.
 
@@ -79,7 +79,7 @@ Autenticação: `POST /api/auth/cadastro`, `POST /api/auth/login`, `POST /api/au
 
 Cliente: `PUT /api/clientes/me` (nome e telefone), `PUT /api/clientes/me/senha`, endereços em `/api/clientes/me/enderecos` (GET, POST, PUT `/{id}`, DELETE `/{id}`), `POST /api/carrinho/simular`, `POST /api/pedidos`, `POST /api/pedidos/{id}/pagamentos`, `POST /api/pagamentos/{id}/confirmar-pix`, `POST /api/pedidos/{id}/cancelar`.
 
-Funcionários (`/api/admin/**`): produtos, estoque, categorias, fornecedores, combos, horários, taxas de entrega, configurações, equipe, pedidos (`GET /api/admin/pedidos?status=PAGO&status=EM_SEPARACAO&pagina=0&tamanho=20`, status, cancelamento e `POST /api/admin/pagamentos/{id}/confirmar-pix`) e PDV (`/api/admin/pdv/verificar`, `/api/admin/pdv/vendas`). Só o Dono: `GET /api/admin/relatorios/resumo?de=2026-11-01&ate=2026-11-07` (faturamento, ticket médio, canais, faturamento por dia, mais vendidos e estoque baixo).
+Funcionários (`/api/admin/**`): produtos, estoque, categorias, fornecedores, combos, horários, taxas de entrega, configurações, equipe, pedidos (`GET /api/admin/pedidos?status=PAGO&status=EM_SEPARACAO&pagina=0&tamanho=20`, status, cancelamento e `POST /api/admin/pagamentos/{id}/confirmar-pix`) PDV (`/api/admin/pdv/verificar`, `/api/admin/pdv/vendas`), entregadores (`GET /api/admin/entregadores`, `PATCH /api/admin/pedidos/{id}/entregador`) e a própria senha (`PUT /api/admin/me/senha`). Só o Dono: `GET /api/admin/relatorios/resumo?de=2026-11-01&ate=2026-11-07` (faturamento, ticket médio, canais, faturamento por dia, mais vendidos e estoque baixo).
 
 ## Regras de negócio na API
 

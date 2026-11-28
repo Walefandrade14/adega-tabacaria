@@ -1,0 +1,82 @@
+.fornecedores {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+}
+
+.novo-fornecedor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.enviar {
+  display: flex;
+  align-items: flex-end;
+}
+
+.carregando,
+.vazio {
+  color: var(--muted);
+  text-align: center;
+}
+
+.lista-fornecedores {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-fornecedores li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid rgba(201, 161, 94, 0.12);
+}
+
+.quem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quem span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.acoes,
+.edicao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edicao {
+  flex: 1;
+}
+
+.edicao input {
+  flex: 1 1 160px;
+  padding: 8px 10px;
+  border: 1px solid var(--gold-line);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.erro {
+  border-color: var(--red) !important;
+}
+
+@media (max-width: 640px) {
+  .fornecedores .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
