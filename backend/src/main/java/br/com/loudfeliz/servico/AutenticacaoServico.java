@@ -2,6 +2,7 @@ package br.com.loudfeliz.servico;
 
 import br.com.loudfeliz.dominio.Cliente;
 import br.com.loudfeliz.dominio.Funcionario;
+import br.com.loudfeliz.dominio.Fuso;
 import br.com.loudfeliz.dto.CadastroRequest;
 import br.com.loudfeliz.dto.LoginFuncionarioRequest;
 import br.com.loudfeliz.dto.LoginRequest;
@@ -12,6 +13,7 @@ import br.com.loudfeliz.excecao.RequisicaoInvalidaException;
 import br.com.loudfeliz.repositorio.ClienteRepositorio;
 import br.com.loudfeliz.repositorio.FuncionarioRepositorio;
 import br.com.loudfeliz.util.Cpf;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -57,6 +59,7 @@ public class AutenticacaoServico {
         cliente.setEmail(email);
         cliente.setSenhaHash(encoder.encode(requisicao.senha()));
         cliente.setTelefone(requisicao.telefone());
+        cliente.setTermosAceitosEm(Fuso.agora().truncatedTo(ChronoUnit.SECONDS));
         clientes.save(cliente);
         return tokens.gerar(cliente.getId(), cliente.getNome(), "cliente", "CLIENTE");
     }
@@ -66,7 +69,7 @@ public class AutenticacaoServico {
         String conta = "cliente:" + requisicao.email();
         tentativas.verificar(conta);
         Cliente cliente = clientes.findByEmailIgnoreCase(requisicao.email().trim())
-                .filter(c -> encoder.matches(requisicao.senha(), c.getSenhaHash()))
+                .filter(c -> c.getExcluidoEm() == null && encoder.matches(requisicao.senha(), c.getSenhaHash()))
                 .orElse(null);
         if (cliente == null) {
             tentativas.falhou(conta);

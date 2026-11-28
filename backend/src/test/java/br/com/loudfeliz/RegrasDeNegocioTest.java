@@ -344,7 +344,7 @@ class RegrasDeNegocioTest {
     void loginTravaDepoisDeCincoErros() throws Exception {
         String email = "trava-" + UUID.randomUUID() + "@teste.com";
         chamar(post("/api/auth/cadastro"), null, """
-                {"nome":"Cliente Trava","cpf":"%s","dataNascimento":"1990-01-01","email":"%s","senha":"segredo123"}"""
+                {"aceiteTermos":true,"nome":"Cliente Trava","cpf":"%s","dataNascimento":"1990-01-01","email":"%s","senha":"segredo123"}"""
                 .formatted(cpfValido(), email), 201);
         String errada = """
                 {"email":"%s","senha":"errada"}""".formatted(email);
@@ -494,7 +494,7 @@ class RegrasDeNegocioTest {
     void clienteEditaDadosTrocaSenhaEEndereco() throws Exception {
         String email = "conta-" + UUID.randomUUID() + "@teste.com";
         String antigo = JsonPath.read(chamar(post("/api/auth/cadastro"), null, """
-                {"nome":"Nome Antigo","cpf":"%s","dataNascimento":"1990-01-01","email":"%s","senha":"segredo123"}"""
+                {"aceiteTermos":true,"nome":"Nome Antigo","cpf":"%s","dataNascimento":"1990-01-01","email":"%s","senha":"segredo123"}"""
                 .formatted(cpfValido(), email), 201), "$.token");
 
         String perfil = chamar(put("/api/clientes/me"), antigo, """
@@ -595,12 +595,12 @@ class RegrasDeNegocioTest {
     @Test
     void cpfOpcionalNoCadastroMasExigidoNaOferta() throws Exception {
         String token = JsonPath.read(chamar(post("/api/auth/cadastro"), null, """
-                {"nome":"Sem CPF","dataNascimento":"1990-01-01","email":"sem-cpf-%s@teste.com","senha":"segredo123"}"""
+                {"aceiteTermos":true,"nome":"Sem CPF","dataNascimento":"1990-01-01","email":"sem-cpf-%s@teste.com","senha":"segredo123"}"""
                 .formatted(UUID.randomUUID()), 201), "$.token");
         String perfil = chamar(get("/api/clientes/me"), token, null, 200);
         assertNull(JsonPath.read(perfil, "$.cpfMascarado"));
         chamar(post("/api/auth/cadastro"), null, """
-                {"nome":"CPF Ruim","cpf":"111.111.111-11","dataNascimento":"1990-01-01","email":"cpf-ruim-%s@teste.com","senha":"segredo123"}"""
+                {"aceiteTermos":true,"nome":"CPF Ruim","cpf":"111.111.111-11","dataNascimento":"1990-01-01","email":"cpf-ruim-%s@teste.com","senha":"segredo123"}"""
                 .formatted(UUID.randomUUID()), 400);
 
         long oferta = novoProduto("15.00", 10, false, true, 2);
@@ -619,7 +619,7 @@ class RegrasDeNegocioTest {
                 {"nome":"Sem CPF","cpf":"%s"}""".formatted(cpfValido()), 400);
 
         String outro = JsonPath.read(chamar(post("/api/auth/cadastro"), null, """
-                {"nome":"Outro","dataNascimento":"1990-01-01","email":"outro-%s@teste.com","senha":"segredo123"}"""
+                {"aceiteTermos":true,"nome":"Outro","dataNascimento":"1990-01-01","email":"outro-%s@teste.com","senha":"segredo123"}"""
                 .formatted(UUID.randomUUID()), 201), "$.token");
         chamar(put("/api/clientes/me"), outro, """
                 {"nome":"Outro","cpf":"%s"}""".formatted(cpf), 409);
@@ -684,7 +684,7 @@ class RegrasDeNegocioTest {
 
         String cpf = cpfValido();
         chamar(post("/api/auth/cadastro"), null, """
-                {"nome":"Cliente Balcão","cpf":"%s","dataNascimento":"1990-01-01","email":"balcao-%s@teste.com","senha":"segredo123"}"""
+                {"aceiteTermos":true,"nome":"Cliente Balcão","cpf":"%s","dataNascimento":"1990-01-01","email":"balcao-%s@teste.com","senha":"segredo123"}"""
                 .formatted(cpf, UUID.randomUUID()), 201);
         String venda = chamar(post("/api/admin/pdv/vendas"), dono, """
                 {"clienteCpf":"%s","itens":[%s],"formaPagamento":"DINHEIRO"}""".formatted(cpf, item(oferta, 2)), 201);
@@ -754,6 +754,66 @@ class RegrasDeNegocioTest {
                 .getContentAsString(StandardCharsets.UTF_8);
     }
 
+    @Test
+    void cadastroExigeAceiteDaPoliticaDePrivacidade() throws Exception {
+        String semAceite = chamar(post("/api/auth/cadastro"), null, """
+                {"nome":"Sem Aceite","dataNascimento":"1990-01-01","email":"sem-aceite-%s@teste.com","senha":"segredo123"}"""
+                .formatted(UUID.randomUUID()), 400);
+        assertEquals("aceite a política de privacidade para criar a conta", JsonPath.read(semAceite, "$.campos.aceiteTermos"));
+        chamar(post("/api/auth/cadastro"), null, """
+                {"aceiteTermos":false,"nome":"Recusou","dataNascimento":"1990-01-01","email":"recusou-%s@teste.com","senha":"segredo123"}"""
+                .formatted(UUID.randomUUID()), 400);
+    }
+
+    @Test
+    void clienteBaixaOsPropriosDadosEExcluiAConta() throws Exception {
+        String email = "lgpd-" + UUID.randomUUID() + "@teste.com";
+        String cpf = cpfValido();
+        String token = JsonPath.read(chamar(post("/api/auth/cadastro"), null, """
+                {"aceiteTermos":true,"nome":"Lia Privada","cpf":"%s","dataNascimento":"1992-03-04","email":"%s","senha":"segredo123","telefone":"11988887777"}"""
+                .formatted(cpf, email), 201), "$.token");
+        long endereco = id(chamar(post("/api/clientes/me/enderecos"), token, endereco("Centro", "77"), 201));
+        long produto = novoProduto("40.00", 10, false, false, null);
+        long pedido = id(chamar(post("/api/pedidos"), token, carrinho("DELIVERY", endereco, item(produto, 1)), 201));
+
+        String dados = mvc.perform(get("/api/clientes/me/dados").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("meus-dados-loudfeliz.json")))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(email, JsonPath.read(dados, "$.titular.email"));
+        assertEquals(cpf, JsonPath.read(dados, "$.titular.cpf"));
+        assertNotNull(JsonPath.read(dados, "$.titular.termosAceitosEm"));
+        assertEquals("Rua Teste", JsonPath.read(dados, "$.enderecos[0].logradouro"));
+        assertEquals((int) pedido, (int) JsonPath.<Integer>read(dados, "$.pedidos[0].id"));
+        assertFalse(dados.contains("senhaHash") || dados.contains("$2a$"));
+        chamar(get("/api/clientes/me/dados"), dono, null, 403);
+
+        String senhaErrada = chamar(delete("/api/clientes/me"), token, "{\"senha\":\"errada\"}", 400);
+        assertEquals("A senha não confere.", JsonPath.read(senhaErrada, "$.detail"));
+        String emAndamento = chamar(delete("/api/clientes/me"), token, "{\"senha\":\"segredo123\"}", 409);
+        assertTrue(JsonPath.<String>read(emAndamento, "$.detail").contains("#" + pedido));
+
+        chamar(post("/api/pedidos/" + pedido + "/cancelar"), token, null, 200);
+        mvc.perform(delete("/api/clientes/me").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"senha\":\"segredo123\"}"))
+                .andExpect(status().isNoContent())
+                .andExpect(header().stringValues("Set-Cookie", org.hamcrest.Matchers.hasItem(
+                        org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.startsWith("loudfeliz_token="), org.hamcrest.Matchers.containsString("Max-Age=0")))));
+
+        chamar(get("/api/clientes/me"), token, null, 401);
+        chamar(post("/api/auth/login"), null, "{\"email\":\"%s\",\"senha\":\"segredo123\"}".formatted(email), 401);
+
+        String pedidoNoPainel = chamar(get("/api/admin/pedidos/" + pedido), dono, null, 200);
+        assertEquals("Cliente excluído", JsonPath.read(pedidoNoPainel, "$.clienteNome"));
+        assertEquals("Removido a pedido do titular", JsonPath.read(pedidoNoPainel, "$.enderecoEntrega.logradouro"));
+        assertEquals("Centro", JsonPath.read(pedidoNoPainel, "$.enderecoEntrega.bairro"));
+
+        chamar(post("/api/auth/cadastro"), null, """
+                {"aceiteTermos":true,"nome":"Lia de Novo","cpf":"%s","dataNascimento":"1992-03-04","email":"%s","senha":"outra1234"}"""
+                .formatted(cpf, email), 201);
+    }
+
     private record Cliente(String token, Long enderecoId) {
     }
 
@@ -807,7 +867,7 @@ class RegrasDeNegocioTest {
 
     private Cliente novoCliente(LocalDate nascimento, String bairro) throws Exception {
         String cadastro = """
-                {"nome":"Cliente Teste","cpf":"%s","dataNascimento":"%s","email":"cliente-%s@teste.com","senha":"segredo123"}"""
+                {"aceiteTermos":true,"nome":"Cliente Teste","cpf":"%s","dataNascimento":"%s","email":"cliente-%s@teste.com","senha":"segredo123"}"""
                 .formatted(cpfValido(), nascimento, UUID.randomUUID());
         String token = JsonPath.read(chamar(post("/api/auth/cadastro"), null, cadastro, 201), "$.token");
         String endereco = """

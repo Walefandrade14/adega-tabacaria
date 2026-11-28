@@ -1,0 +1,47 @@
+<section class="cartao privacidade" aria-labelledby="titulo-privacidade">
+  <h2 id="titulo-privacidade" class="cartao-titulo">Privacidade e dados</h2>
+  <p class="nota">
+    Você pode baixar tudo o que a loja guarda sobre você ou excluir a conta quando quiser. Veja a
+    <a routerLink="/privacidade" class="link-ouro">Política de Privacidade</a>.
+  </p>
+
+  @if (erro()) {
+    <p class="alerta erro" role="alert"><i class="bi bi-exclamation-octagon"></i> {{ erro() }}</p>
+  }
+
+  @if (!confirmando()) {
+    <div class="acoes">
+      <button type="button" class="btn btn-outline btn-sm" (click)="baixar()" [disabled]="baixando()">
+        <i class="bi bi-download"></i> {{ baixando() ? 'Gerando arquivo…' : 'Baixar meus dados' }}
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm perigo" (click)="abrirExclusao()"><i class="bi bi-person-x"></i> Excluir minha conta</button>
+    </div>
+  } @else {
+    <form class="exclusao" [formGroup]="form" (ngSubmit)="excluir()" novalidate>
+      <p class="aviso-exclusao">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>
+          Isto apaga seu nome, e-mail, CPF, telefone, data de nascimento e endereços, e encerra todas as sessões. Os pedidos
+          continuam no sistema sem identificar você (exigência fiscal). Não dá para desfazer.
+        </span>
+      </p>
+      <label class="campo">
+        <span>Sua senha</span>
+        <input type="password" formControlName="senha" autocomplete="current-password" [class.erro]="tentou() && form.controls.senha.invalid" />
+        @if (tentou() && form.controls.senha.invalid) {
+          <small>Confirme com a sua senha.</small>
+        }
+      </label>
+      <label class="check">
+        <input type="checkbox" formControlName="entendi" />
+        <span>Entendi que a exclusão é definitiva.</span>
+      </label>
+      <div class="acoes">
+        <button type="submit" class="btn btn-perigo btn-sm" [disabled]="excluindo() || !form.controls.entendi.value">
+          {{ excluindo() ? 'Excluindo…' : 'Excluir definitivamente' }}
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="confirmando.set(false)">Cancelar</button>
+      </div>
+    </form>
+  }
+</section>

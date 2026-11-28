@@ -14,7 +14,8 @@ const ROTULOS: Record<string, string> = {
   estoqueQuantidade: 'Estoque',
   categoriaId: 'Categoria',
   limiteDiarioOferta: 'Limite diário',
-  imagemUrl: 'URL da imagem'
+  imagemUrl: 'URL da imagem',
+  aceiteTermos: 'Política de privacidade'
 };
 
 export function mensagemDeErro(erro: unknown, padrao = 'Não foi possível concluir agora. Tente de novo.'): string {

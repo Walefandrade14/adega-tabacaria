@@ -51,7 +51,8 @@ Telas do site:
 | `/entrar` | Cliente | Login, com o link "Esqueci minha senha" |
 | `/esqueci-senha` | Cliente | Pede o link de redefinição por e-mail (a resposta é a mesma exista ou não a conta) |
 | `/redefinir-senha` | Cliente | Cria a senha nova pelo link do e-mail (vale 30 minutos e uma vez só); derruba as sessões antigas |
-| `/minha-conta` | Cliente | Dados, troca de senha e endereços de entrega: criar, editar e remover (CEP preenche sozinho e mostra se a loja entrega no bairro) |
+| `/minha-conta` | Cliente | Dados, troca de senha e endereços de entrega: criar, editar e remover (CEP preenche sozinho e mostra se a loja entrega no bairro). Em "Privacidade e dados": baixar meus dados (JSON) e excluir a conta |
+| `/privacidade` | Todos | Política de Privacidade (LGPD), com link no rodapé e aceite obrigatório no cadastro |
 | `/carrinho` | Visitante / cliente | Itens com quantidade, entrega ou retirada, endereço, descontos, taxa e total calculados pela API; mostra a regra que bloqueia (RN01–RN09) |
 | `/pedidos` | Cliente | Meus pedidos com o status de cada um |
 | `/pedidos/:id` | Cliente | Andamento, pagamento (cartão, Pix com código copia e cola, dinheiro) e cancelamento |
@@ -86,7 +87,7 @@ Público: `GET /api/produtos`, `GET /api/produtos/{id}`, `GET /api/imagens/{arqu
 
 Autenticação: `POST /api/auth/cadastro`, `POST /api/auth/login`, `POST /api/auth/funcionarios/login` — gravam a sessão num cookie `HttpOnly` (o que o site usa) e devolvem o mesmo JWT no corpo, para usar em `Authorization: Bearer <token>` no Postman, Thunder Client ou Swagger. `GET /api/sessao` confere a sessão atual e `POST /api/auth/sair` apaga o cookie. Recuperação de senha: `POST /api/auth/senha/esqueci` (`{"email"}`, sempre 202, no máximo 3 e-mails por hora por conta) e `POST /api/auth/senha/redefinir` (`{"token","novaSenha"}`); o banco guarda só o hash SHA-256 do token.
 
-Cliente: `PUT /api/clientes/me` (nome e telefone), `PUT /api/clientes/me/senha`, endereços em `/api/clientes/me/enderecos` (GET, POST, PUT `/{id}`, DELETE `/{id}`), `POST /api/carrinho/simular`, `POST /api/pedidos`, `POST /api/pedidos/{id}/pagamentos`, `POST /api/pagamentos/{id}/confirmar-pix`, `POST /api/pedidos/{id}/cancelar`.
+Cliente: `PUT /api/clientes/me` (nome e telefone), `PUT /api/clientes/me/senha`, `GET /api/clientes/me/dados` (LGPD: todos os dados, endereços e pedidos em JSON), `DELETE /api/clientes/me` (LGPD: corpo `{"senha"}`, exclui a conta), endereços em `/api/clientes/me/enderecos` (GET, POST, PUT `/{id}`, DELETE `/{id}`), `POST /api/carrinho/simular`, `POST /api/pedidos`, `POST /api/pedidos/{id}/pagamentos`, `POST /api/pagamentos/{id}/confirmar-pix`, `POST /api/pedidos/{id}/cancelar`.
 
 Funcionários (`/api/admin/**`): produtos, foto do produto (`POST /api/admin/produtos/{id}/imagem`, multipart com o campo `arquivo`: JPG, PNG ou WebP até 2 MB, conferidos pelo conteúdo e não pela extensão), estoque, categorias, fornecedores, combos, horários, taxas de entrega, configurações, equipe, pedidos (`GET /api/admin/pedidos?status=PAGO&status=EM_SEPARACAO&pagina=0&tamanho=20`, status, cancelamento e `POST /api/admin/pagamentos/{id}/confirmar-pix`) PDV (`/api/admin/pdv/verificar`, `/api/admin/pdv/vendas`), entregadores (`GET /api/admin/entregadores`, `PATCH /api/admin/pedidos/{id}/entregador`) e a própria senha (`PUT /api/admin/me/senha`). Só o Dono: `GET /api/admin/relatorios/resumo?de=2026-11-01&ate=2026-11-07` (faturamento, ticket médio, canais, faturamento por dia, mais vendidos e estoque baixo).
 
@@ -117,6 +118,7 @@ O gateway de pagamento é simulado (`simularRecusa: true` força recusa no cart�
 | Pedido sem pagamento | A cada minuto uma rotina cancela pedidos ABERTO ou aguardando Pix há mais de `minutos_expiracao_pedido` (configuração, padrão 30; 0 desliga). O estoque reservado pelo Pix volta para a prateleira |
 | Endereço já usado | Editar ou remover um endereço que está num pedido guarda o antigo no histórico (o pedido continua mostrando o endereço da época) |
 | Segredo do JWT | O repositório não tem mais um segredo padrão. Sem `JWT_SECRET` (ou `app.jwt.segredo` no `local.properties`), a API gera uma chave aleatória a cada início e avisa no log: ninguém consegue forjar token, mas as sessões caem quando ela reinicia |
+| LGPD | O cadastro exige o aceite da política (`aceiteTermos`, data guardada em `termos_aceitos_em`, migration V10). "Baixar meus dados" devolve tudo o que a loja tem sobre o cliente. "Excluir minha conta" pede a senha, recusa se houver pedido em andamento e anonimiza nome, e-mail, CPF, telefone, nascimento e endereços; os pedidos ficam (sem identificar ninguém) para a contabilidade, as sessões caem e o e-mail e o CPF ficam livres para um cadastro novo |
 | Concorrência | Pagar, confirmar Pix, mudar status, cancelar e expirar travam a linha do pedido (`SELECT … FOR UPDATE`), então duas ações ao mesmo tempo não se atropelam |
 
 ## Tratamento de erros

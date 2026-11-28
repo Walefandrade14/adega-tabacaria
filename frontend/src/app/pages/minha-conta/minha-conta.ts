@@ -5,10 +5,12 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { AvisosService } from '../../core/avisos.service';
 import { mensagemDeErro } from '../../core/erro-api';
 import { formatarCep, formatarCpf, formatarTelefone, somenteDigitos, validadorCpf } from '../../core/mascaras';
 import { Cliente, Endereco, TaxaEntrega } from '../../core/models/conta';
 import { ContaService } from '../../core/services/conta.service';
+import { PrivacidadeConta } from './privacidade-conta';
 
 type CampoEndereco = 'cep' | 'logradouro' | 'numero' | 'bairro' | 'cidade' | 'uf';
 type ModoDados = 'ver' | 'editar' | 'senha';
@@ -22,13 +24,14 @@ function senhasIguais(grupo: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-minha-conta',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, PrivacidadeConta],
   templateUrl: './minha-conta.html',
   styleUrl: './minha-conta.css'
 })
 export class MinhaConta {
   private readonly conta = inject(ContaService);
   private readonly auth = inject(AuthService);
+  private readonly avisos = inject(AvisosService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -328,6 +331,12 @@ export class MinhaConta {
 
   sair(): void {
     this.auth.sair();
+    this.router.navigateByUrl('/');
+  }
+
+  contaExcluida(): void {
+    this.auth.encerrarLocal();
+    this.avisos.mostrar({ texto: 'Sua conta foi excluída e os seus dados pessoais foram apagados.' });
     this.router.navigateByUrl('/');
   }
 

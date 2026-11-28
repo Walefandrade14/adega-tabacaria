@@ -1,0 +1,111 @@
+<section class="page-top">
+  <div class="container">
+    <span class="eyebrow ruled">LGPD</span>
+    <h1 class="gothic">Política de Privacidade</h1>
+    <p class="caps">Atualizada em {{ atualizadaEm }}</p>
+  </div>
+</section>
+
+<article class="container texto">
+  <nav class="indice" aria-label="Nesta página">
+    <a href="#quem">Quem cuida dos dados</a>
+    <a href="#quais">Quais dados</a>
+    <a href="#para-que">Para que usamos</a>
+    <a href="#compartilhamento">Com quem compartilhamos</a>
+    <a href="#prazo">Por quanto tempo</a>
+    <a href="#cookies">Cookies e navegador</a>
+    <a href="#seguranca">Segurança</a>
+    <a href="#direitos">Seus direitos</a>
+    <a href="#contato">Contato</a>
+  </nav>
+
+  <section id="quem">
+    <h2>1. Quem cuida dos seus dados</h2>
+    <p>
+      A controladora dos dados é a <strong>{{ loja.nome }}</strong>, {{ loja.endereco }}. Esta política explica, em
+      linguagem simples, o que fazemos com os dados de quem compra pelo site, conforme a Lei Geral de Proteção de
+      Dados (Lei 13.709/2018).
+    </p>
+  </section>
+
+  <section id="quais">
+    <h2>2. Quais dados guardamos</h2>
+    <ul>
+      <li><strong>Cadastro:</strong> nome, e-mail, data de nascimento, senha (guardada só como hash, nunca em texto) e, se você quiser, CPF e telefone.</li>
+      <li><strong>Entrega:</strong> os endereços que você cadastrar.</li>
+      <li><strong>Pedidos:</strong> itens, valores, forma de pagamento e o andamento de cada pedido. Não guardamos número de cartão.</li>
+      <li><strong>Segurança:</strong> data do aceite desta política, data da última troca de senha e tentativas de login erradas (para travar ataques).</li>
+    </ul>
+  </section>
+
+  <section id="para-que">
+    <h2>3. Para que usamos</h2>
+    <ul>
+      <li>Criar e manter a sua conta e entregar os pedidos (execução de contrato, art. 7º, V).</li>
+      <li>Confirmar a maioridade antes de vender bebida alcoólica, tabaco, essência e carvão, e conferir o documento na entrega ou retirada (obrigação legal, art. 7º, II).</li>
+      <li>Aplicar o limite diário das ofertas especiais por CPF.</li>
+      <li>Mandar o link de troca de senha quando você pedir.</li>
+      <li>Cumprir obrigações fiscais e contábeis com o histórico de vendas.</li>
+    </ul>
+    <p>Não usamos seus dados para publicidade, não vendemos dados e não fazemos perfil de consumo.</p>
+  </section>
+
+  <section id="compartilhamento">
+    <h2>4. Com quem compartilhamos</h2>
+    <p>
+      Só com quem precisa para o pedido acontecer: a equipe da loja (caixa, estoque e o entregador do seu pedido, que
+      vê nome e endereço da entrega) e os serviços que mantêm o site no ar (servidor em nuvem e, quando configurado,
+      o serviço de e-mail). Dados também podem ser entregues a autoridades quando a lei exigir.
+    </p>
+  </section>
+
+  <section id="prazo">
+    <h2>5. Por quanto tempo</h2>
+    <p>
+      Os dados da conta ficam guardados enquanto ela existir. Se você excluir a conta, nome, e-mail, CPF, telefone,
+      data de nascimento e endereços são apagados na hora (anonimizados). Os pedidos continuam no sistema sem
+      identificar você, pelo prazo exigido pela legislação fiscal. Os backups do servidor são apagados em 14 dias.
+    </p>
+  </section>
+
+  <section id="cookies">
+    <h2>6. Cookies e dados no navegador</h2>
+    <ul>
+      <li><strong>loudfeliz_token</strong>: cookie de sessão, inacessível a scripts (HttpOnly), que mantém você conectado por até 12 horas.</li>
+      <li><strong>XSRF-TOKEN</strong>: cookie de proteção contra requisições forjadas.</li>
+      <li><strong>Armazenamento local</strong>: o carrinho, o seu nome e o tipo de conta (cliente ou equipe), para o site lembrar de você entre uma página e outra. O token da sessão nunca fica aí.</li>
+    </ul>
+    <p>São todos necessários para o site funcionar. Não usamos cookies de análise nem de anúncios.</p>
+  </section>
+
+  <section id="seguranca">
+    <h2>7. Segurança</h2>
+    <p>
+      O site usa HTTPS, senhas com hash bcrypt, bloqueio depois de várias tentativas de login erradas, links de troca
+      de senha que valem 30 minutos e uma vez só, e acesso ao painel separado por cargo. Nenhum sistema é infalível:
+      se percebermos um incidente que possa trazer risco a você, avisaremos.
+    </p>
+  </section>
+
+  <section id="direitos">
+    <h2>8. Seus direitos</h2>
+    <p>Pela LGPD (art. 18) você pode, a qualquer momento:</p>
+    <ul>
+      <li>confirmar e acessar os dados que temos: em <a routerLink="/minha-conta" class="link-ouro">Minha conta</a>, botão <em>Baixar meus dados</em>;</li>
+      <li>corrigir nome e telefone em Minha conta, ou pedir a correção de outros dados pelo contato abaixo;</li>
+      <li>levar seus dados para outro serviço (o arquivo baixado é em JSON);</li>
+      <li>excluir a conta: em Minha conta, <em>Excluir minha conta</em>;</li>
+      <li>tirar dúvidas sobre como tratamos seus dados.</li>
+    </ul>
+  </section>
+
+  <section id="contato">
+    <h2>9. Contato</h2>
+    <p>
+      Para qualquer pedido sobre os seus dados, fale com a loja pelo
+      <a [href]="whatsapp" target="_blank" rel="noopener" class="link-ouro">WhatsApp</a> ou pela página de
+      <a routerLink="/contato" class="link-ouro">Contato</a>. Respondemos em até 15 dias.
+    </p>
+    <p class="nota">Se esta política mudar, a data no topo da página é atualizada.</p>
+  </section>
+</article>

@@ -1,0 +1,2 @@
+ALTER TABLE cliente ADD COLUMN termos_aceitos_em DATETIME NULL;
+ALTER TABLE cliente ADD COLUMN excluido_em DATETIME NULL;

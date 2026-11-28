@@ -153,7 +153,7 @@ class RecuperacaoSenhaTest {
 
     private String cadastrar(String conta, String senha) throws Exception {
         String corpo = """
-                {"nome":"Rita Recupera","dataNascimento":"1990-04-12","email":"%s","senha":"%s"}""".formatted(conta, senha);
+                {"aceiteTermos":true,"nome":"Rita Recupera","dataNascimento":"1990-04-12","email":"%s","senha":"%s"}""".formatted(conta, senha);
         return JsonPath.read(chamar(post("/api/auth/cadastro"), null, corpo, 201), "$.token");
     }
 

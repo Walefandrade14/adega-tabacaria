@@ -94,6 +94,9 @@ def cliente(navegador, erros):
     pg.fill("input[formcontrolname=senha]", "segredo123")
     pg.fill("input[formcontrolname=confirmacao]", "segredo123")
     pg.click("button[type=submit]")
+    expect(pg.locator(".erro-aceite")).to_be_visible()
+    pg.locator("input[formcontrolname=aceiteTermos]").check()
+    pg.click("button[type=submit]")
     pg.wait_for_url("**/minha-conta**")
     expect(pg.get_by_text("Conta criada!")).to_be_visible()
     expect(pg.locator("a.conta")).to_contain_text("Cliente")
@@ -489,9 +492,11 @@ def cadastro_sem_cpf(navegador, erros):
     pg.goto(BASE + "/cadastro")
     pg.fill("input[formcontrolname=nome]", f"Sem CPF {sufixo}")
     pg.fill("input[formcontrolname=dataNascimento]", "1991-03-20")
-    pg.fill("input[formcontrolname=email]", f"semcpf-{sufixo}@teste.com")
+    email = f"semcpf-{sufixo}@teste.com"
+    pg.fill("input[formcontrolname=email]", email)
     pg.fill("input[formcontrolname=senha]", "segredo123")
     pg.fill("input[formcontrolname=confirmacao]", "segredo123")
+    pg.locator("input[formcontrolname=aceiteTermos]").check()
     pg.click("button[type=submit]")
     pg.wait_for_url("**/minha-conta**")
     expect(pg.locator(".sem-cpf")).to_contain_text("Não informado")
@@ -502,6 +507,38 @@ def cadastro_sem_cpf(navegador, erros):
     expect(pg.get_by_text("Dados atualizados.")).to_be_visible()
     expect(pg.locator("dl")).to_contain_text(f"***.{cpf[3:6]}.{cpf[6:9]}-**")
     print("cadastro sem CPF e CPF informado depois ok")
+
+    privacidade = pg.locator("app-privacidade-conta")
+    with pg.expect_download() as baixa:
+        privacidade.get_by_role("button", name="Baixar meus dados").click()
+    arquivo = baixa.value
+    assert arquivo.suggested_filename == "meus-dados-loudfeliz.json", arquivo.suggested_filename
+    with open(arquivo.path(), encoding="utf-8") as f:
+        dados = json.load(f)
+    assert dados["titular"]["email"] == email and dados["titular"]["cpf"] == cpf, dados["titular"]
+    assert dados["titular"]["termosAceitosEm"], dados["titular"]
+
+    privacidade.get_by_role("button", name="Excluir minha conta").click()
+    privacidade.locator("input[formcontrolname=senha]").fill("errada1")
+    excluir = privacidade.get_by_role("button", name="Excluir definitivamente")
+    expect(excluir).to_be_disabled()
+    privacidade.locator("input[formcontrolname=entendi]").check()
+    excluir.click()
+    expect(privacidade.locator(".alerta.erro")).to_contain_text("A senha não confere")
+    privacidade.locator("input[formcontrolname=senha]").fill("segredo123")
+    excluir.click()
+    pg.wait_for_url(BASE + "/")
+    expect(pg.locator(".aviso-global")).to_contain_text("conta foi excluída")
+    expect(pg.locator("a.conta")).to_contain_text("Entrar")
+    pg.goto(BASE + "/entrar")
+    pg.fill("input[formcontrolname=email]", email)
+    pg.fill("input[formcontrolname=senha]", "segredo123")
+    pg.click("button[type=submit]")
+    expect(pg.locator(".alerta.erro")).to_be_visible()
+    pg.goto(BASE + "/privacidade")
+    expect(pg.get_by_role("heading", name="Política de Privacidade")).to_be_visible()
+    expect(pg.locator("footer").get_by_role("link", name="Privacidade")).to_be_visible()
+    print("LGPD: aceite no cadastro, baixar meus dados, excluir conta e política de privacidade ok")
 
 
 def tratamento_de_erros(navegador, erros):

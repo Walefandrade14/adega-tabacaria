@@ -14,4 +14,5 @@ export interface CadastroCliente {
   email: string;
   senha: string;
   telefone: string | null;
+  aceiteTermos: boolean;
 }

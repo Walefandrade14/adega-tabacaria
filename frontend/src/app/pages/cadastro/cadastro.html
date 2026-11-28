@@ -72,6 +72,15 @@
           <small>As senhas não conferem.</small>
         }
       </label>
+      <div class="inteiro aceite">
+        <label class="check">
+          <input type="checkbox" formControlName="aceiteTermos" />
+          <span>Li e aceito a <a routerLink="/privacidade" target="_blank" class="link-ouro">Política de Privacidade</a>, que explica como a loja usa meus dados.</span>
+        </label>
+        @if (invalido('aceiteTermos')) {
+          <small class="erro-aceite">É preciso aceitar a política para criar a conta.</small>
+        }
+      </div>
     </div>
 
     <div class="acoes">

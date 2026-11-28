@@ -81,3 +81,14 @@ form {
     grid-template-columns: 1fr;
   }
 }
+
+.aceite {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.erro-aceite {
+  font-size: 12px;
+  color: #ff6b6f;
+}

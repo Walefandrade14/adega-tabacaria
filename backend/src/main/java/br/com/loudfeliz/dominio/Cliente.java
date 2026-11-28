@@ -43,6 +43,28 @@ public class Cliente {
     @Column(name = "senha_alterada_em")
     private LocalDateTime senhaAlteradaEm;
 
+    @Column(name = "termos_aceitos_em")
+    private LocalDateTime termosAceitosEm;
+
+    @Column(name = "excluido_em")
+    private LocalDateTime excluidoEm;
+
+    public LocalDateTime getTermosAceitosEm() {
+        return termosAceitosEm;
+    }
+
+    public void setTermosAceitosEm(LocalDateTime termosAceitosEm) {
+        this.termosAceitosEm = termosAceitosEm;
+    }
+
+    public LocalDateTime getExcluidoEm() {
+        return excluidoEm;
+    }
+
+    public void setExcluidoEm(LocalDateTime excluidoEm) {
+        this.excluidoEm = excluidoEm;
+    }
+
 
     @PrePersist
     void aoCriar() {

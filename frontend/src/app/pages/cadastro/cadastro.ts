@@ -15,7 +15,7 @@ import {
   validadorSenhasIguais
 } from '../../core/mascaras';
 
-type Campo = 'nome' | 'cpf' | 'dataNascimento' | 'email' | 'telefone' | 'senha' | 'confirmacao';
+type Campo = 'nome' | 'cpf' | 'dataNascimento' | 'email' | 'telefone' | 'senha' | 'confirmacao' | 'aceiteTermos';
 
 @Component({
   selector: 'app-cadastro',
@@ -42,7 +42,8 @@ export class Cadastro {
       email: ['', [Validators.required, Validators.email, Validators.maxLength(160)]],
       telefone: ['', [Validators.minLength(14)]],
       senha: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(72)]],
-      confirmacao: ['', Validators.required]
+      confirmacao: ['', Validators.required],
+      aceiteTermos: [false, Validators.requiredTrue]
     },
     { validators: validadorSenhasIguais }
   );
@@ -89,7 +90,8 @@ export class Cadastro {
         dataNascimento: v.dataNascimento,
         email: v.email.trim(),
         senha: v.senha,
-        telefone: somenteDigitos(v.telefone) || null
+        telefone: somenteDigitos(v.telefone) || null,
+        aceiteTermos: v.aceiteTermos
       })
       .pipe(
         finalize(() => {

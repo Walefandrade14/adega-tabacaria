@@ -9,5 +9,7 @@ public interface EnderecoRepositorio extends JpaRepository<Endereco, Long> {
 
     List<Endereco> findByClienteIdAndArquivadoFalseOrderByPrincipalDescIdAsc(Long clienteId);
 
+    List<Endereco> findByClienteIdOrderByIdAsc(Long clienteId);
+
     Optional<Endereco> findByIdAndClienteIdAndArquivadoFalse(Long id, Long clienteId);
 }

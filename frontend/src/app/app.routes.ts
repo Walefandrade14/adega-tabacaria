@@ -7,6 +7,7 @@ export const routes: Routes = [
   { path: 'sobre', title: 'Sobre | LouD Feliz no Simples', loadComponent: () => import('./pages/sobre/sobre').then(m => m.Sobre) },
   { path: 'contato', title: 'Contato | LouD Feliz no Simples', loadComponent: () => import('./pages/contato/contato').then(m => m.Contato) },
   { path: 'entrar', title: 'Entrar | LouD Feliz no Simples', loadComponent: () => import('./pages/entrar/entrar').then(m => m.Entrar) },
+  { path: 'privacidade', title: 'Política de Privacidade | LouD Feliz no Simples', loadComponent: () => import('./pages/privacidade/privacidade').then(m => m.Privacidade) },
   { path: 'esqueci-senha', title: 'Esqueci a senha | LouD Feliz no Simples', loadComponent: () => import('./pages/senha/esqueci-senha').then(m => m.EsqueciSenha) },
   { path: 'redefinir-senha', title: 'Nova senha | LouD Feliz no Simples', loadComponent: () => import('./pages/senha/redefinir-senha').then(m => m.RedefinirSenha) },
   { path: 'cadastro', title: 'Cadastro | LouD Feliz no Simples', loadComponent: () => import('./pages/cadastro/cadastro').then(m => m.Cadastro) },

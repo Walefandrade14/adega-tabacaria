@@ -17,6 +17,14 @@ export class ContaService {
     return this.http.put<Cliente>(`${this.api}/clientes/me`, dados);
   }
 
+  meusDados(): Observable<Blob> {
+    return this.http.get(`${this.api}/clientes/me/dados`, { responseType: 'blob' });
+  }
+
+  excluirConta(senha: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/clientes/me`, { body: { senha } });
+  }
+
   enderecos(): Observable<Endereco[]> {
     return this.http.get<Endereco[]>(`${this.api}/clientes/me/enderecos`);
   }

@@ -6,6 +6,8 @@ import br.com.loudfeliz.dto.CarrinhoRequest;
 import br.com.loudfeliz.dto.ClienteResponse;
 import br.com.loudfeliz.dto.EnderecoRequest;
 import br.com.loudfeliz.dto.EnderecoResponse;
+import br.com.loudfeliz.dto.ExcluirContaRequest;
+import br.com.loudfeliz.dto.MeusDadosResponse;
 import br.com.loudfeliz.dto.PagamentoRequest;
 import br.com.loudfeliz.dto.PagamentoResponse;
 import br.com.loudfeliz.dto.PedidoResponse;
@@ -15,6 +17,7 @@ import br.com.loudfeliz.dto.TokenResponse;
 import br.com.loudfeliz.servico.ClienteServico;
 import br.com.loudfeliz.servico.PagamentoServico;
 import br.com.loudfeliz.servico.PedidoServico;
+import br.com.loudfeliz.servico.PrivacidadeServico;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,7 +25,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -45,12 +52,15 @@ public class ClienteController {
     private final PedidoServico pedidos;
     private final PagamentoServico pagamentos;
     private final CookieDeSessao cookies;
+    private final PrivacidadeServico privacidade;
 
-    public ClienteController(ClienteServico clientes, PedidoServico pedidos, PagamentoServico pagamentos, CookieDeSessao cookies) {
+    public ClienteController(ClienteServico clientes, PedidoServico pedidos, PagamentoServico pagamentos, CookieDeSessao cookies,
+            PrivacidadeServico privacidade) {
         this.clientes = clientes;
         this.pedidos = pedidos;
         this.pagamentos = pagamentos;
         this.cookies = cookies;
+        this.privacidade = privacidade;
     }
 
     @GetMapping("/clientes/me")
@@ -71,6 +81,24 @@ public class ClienteController {
         TokenResponse token = clientes.alterarSenha(Usuario.id(jwt), requisicao);
         cookies.gravar(http, resposta, token);
         return token;
+    }
+
+    @Operation(summary = "LGPD: baixa em JSON todos os dados pessoais, endereços e pedidos do cliente")
+    @GetMapping("/clientes/me/dados")
+    public ResponseEntity<MeusDadosResponse> meusDados(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("meus-dados-loudfeliz.json").build().toString())
+                .cacheControl(CacheControl.noStore())
+                .body(privacidade.exportar(Usuario.id(jwt)));
+    }
+
+    @Operation(summary = "LGPD: exclui a conta (confirma com a senha). Os dados pessoais são anonimizados e os pedidos ficam só para a contabilidade")
+    @DeleteMapping("/clientes/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluirConta(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ExcluirContaRequest requisicao,
+            HttpServletRequest http, HttpServletResponse resposta) {
+        privacidade.excluirConta(Usuario.id(jwt), requisicao.senha());
+        cookies.apagar(http, resposta);
     }
 
     @GetMapping("/clientes/me/enderecos")

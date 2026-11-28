@@ -1,0 +1,44 @@
+.privacidade {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.nota {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.perigo {
+  color: #ff6b6f;
+}
+
+.exclusao {
+  display: flex;
+  max-width: 480px;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aviso-exclusao {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(224, 20, 27, 0.45);
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.aviso-exclusao .bi {
+  color: #ff6b6f;
+}
