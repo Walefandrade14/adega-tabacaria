@@ -24,19 +24,23 @@ jobs:
           falhar() { echo "::error title=Monitor::$1"; falhas=$((falhas + 1)); }
           pegar() { curl -fsS --max-time 20 --retry 3 --retry-delay 15 --retry-all-errors "$1"; }
 
-          pegar "$SITE/" | grep -q "<app-root" || falhar "O site não abriu em $SITE"
+          if ! pegar "$SITE/" | grep -q "<app-root"; then
+            falhar "O site não abriu em $SITE (VM desligada, sem rede ou Caddy parado)"
+            exit 1
+          fi
           saude="$(pegar "$SITE/actuator/health" || true)"
           echo "$saude" | grep -q '"status":"UP"' || falhar "API ou banco fora do ar: ${saude:-sem resposta}"
-          pegar "$SITE/api/produtos" | python3 -c "import json, sys; assert len(json.load(sys.stdin)) > 0" || falhar "O catálogo veio vazio ou com erro"
+          pegar "$SITE/api/produtos" | python3 -c "import json, sys; assert len(json.load(sys.stdin)) > 0" 2>/dev/null || falhar "O catálogo veio vazio ou com erro"
           pegar "$SITE/api/loja/status" > /dev/null || falhar "O status da loja não respondeu"
 
           host="${SITE#https://}"
           host="${host%%/*}"
           if [ "${SITE#https://}" != "$SITE" ]; then
-            fim="$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
+            certificado="$(echo | timeout 20 openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 2>/dev/null || true)"
+            fim="$(echo "$certificado" | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2 || true)"
             if [ -z "$fim" ]; then
               falhar "Não consegui ler o certificado HTTPS de $host"
-            elif ! echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -checkend $((14 * 86400)) > /dev/null; then
+            elif ! echo "$certificado" | openssl x509 -noout -checkend $((14 * 86400)) > /dev/null; then
               falhar "O certificado HTTPS vence em menos de 14 dias ($fim)"
             else
               echo "Certificado válido até $fim"
